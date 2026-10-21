@@ -50,8 +50,7 @@ func (u *UserId) Scan(value any) error {
 	if !ok {
 		return fmt.Errorf("UserId: expected string, got %T", value)
 	}
-	u.FromString(str)
-	return nil
+	return u.FromString(str)
 }
 
 func (u UserId) Value() (driver.Value, error) {

@@ -24,7 +24,8 @@ func (h *SkillsHandlers) ListStory(w http.ResponseWriter, r *http.Request) { // 
 
 func (h *SkillsHandlers) DeleteStory(w http.ResponseWriter, r *http.Request) {
 	user_id := r.Context().Value("user_id").(users.UserId)
-	story_input := helpers.Read[skillshelpers.DeleteStory](r)
+	story_input := r.Context().Value("data").(*skillshelpers.DeleteStory)
+
 	story := &skillsschema.DeleteStoryDto{
 		UserId:  user_id,
 		StoryId: story_input.StoryId,

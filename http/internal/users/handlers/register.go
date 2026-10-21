@@ -9,19 +9,22 @@ import (
 )
 
 const (
-	USER_ROUTE  = "/users/{id}"
-	ME_ROUTE    = "/users/me"
-	USERS_ROUTE = "/users"
-	LOGIN_ROUTE = USERS_ROUTE + "/login"
+	USER_ROUTE    = "/users/{id}"
+	ME_ROUTE      = "/users/me"
+	USERS_ROUTE   = "/users"
+	LOGIN_ROUTE   = USERS_ROUTE + "/login"
+	REFRESH_ROUTE = USERS_ROUTE + "/refresh"
 )
 
 func (h *UserHandlers) RegisterHandlers(router *router.Router) {
 	router.With(
 		httpin.NewInput(userhelpers.CreateUserInput{}),
+		middlewares.ReadBodyMiddleware[userhelpers.CreateUserInput](),
 	).Post(USERS_ROUTE, h.Register)
 
 	router.With(
 		httpin.NewInput(userhelpers.LoginUserInput{}),
+		middlewares.ReadBodyMiddleware[userhelpers.LoginUserInput](),
 	).Post(LOGIN_ROUTE, h.Login)
 
 	router.Group(
@@ -34,11 +37,14 @@ func (h *UserHandlers) RegisterHandlers(router *router.Router) {
 
 			router.With(
 				httpin.NewInput(userhelpers.UpdateUserInput{}),
-			).Patch(USER_ROUTE, h.Patch)
+				middlewares.ReadBodyMiddleware[userhelpers.UpdateUserInput](),
+			).Patch(USERS_ROUTE, h.Patch)
 
 			router.With(
 				httpin.NewInput(userhelpers.GetUser{}),
-			).Delete(USER_ROUTE, h.Delete)
+			).Delete(USERS_ROUTE, h.Delete)
 		},
 	)
+
+	router.Post(REFRESH_ROUTE, h.Refresh)
 }

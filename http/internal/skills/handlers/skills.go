@@ -26,7 +26,8 @@ func (h *SkillsHandlers) ListSkills(w http.ResponseWriter, r *http.Request) { //
 
 func (h *SkillsHandlers) AddSkill(w http.ResponseWriter, r *http.Request) {
 	user_id := r.Context().Value("user_id").(users.UserId)
-	skill_input := helpers.Read[skillshelpers.AddSkillInput](r)
+	skill_input := r.Context().Value("data").(*skillshelpers.AddSkillInput)
+
 	skill_dto := &skillsschema.AddSkillDto{
 		UserId:  user_id,
 		Name:    skill_input.Skill.Name,
@@ -48,7 +49,7 @@ func (h *SkillsHandlers) AddSkill(w http.ResponseWriter, r *http.Request) {
 
 func (h *SkillsHandlers) DeleteSkill(w http.ResponseWriter, r *http.Request) {
 	user_id := r.Context().Value("user_id").(users.UserId)
-	skill_input := helpers.Read[skillshelpers.DeleteSkill](r)
+	skill_input := r.Context().Value("data").(*skillshelpers.DeleteSkill)
 
 	skill := &skillsschema.DeleteSkillDto{
 		UserId:  user_id,
@@ -69,11 +70,12 @@ func (h *SkillsHandlers) DeleteSkill(w http.ResponseWriter, r *http.Request) {
 
 func (h *SkillsHandlers) AddTime(w http.ResponseWriter, r *http.Request) {
 	user_id := r.Context().Value("user_id").(users.UserId)
-	skill_input := helpers.Read[skillshelpers.AddTime](r).Time
+	skill_input := r.Context().Value("data").(*skillshelpers.AddTime)
+
 	skill_dto := &skillsschema.AddTimeDto{
 		UserID:  user_id,
-		SkillId: skill_input.SkillId,
-		Time:    skill_input.Time,
+		SkillId: skill_input.Time.SkillId,
+		Time:    skill_input.Time.Time,
 	}
 	skill, err := h.ctrl.AddTime(skill_dto)
 	if err == db.ErrSkillNotFound {
@@ -90,14 +92,15 @@ func (h *SkillsHandlers) AddTime(w http.ResponseWriter, r *http.Request) {
 
 func (h *SkillsHandlers) AddTimeBulk(w http.ResponseWriter, r *http.Request) {
 	user_id := r.Context().Value("user_id").(users.UserId)
-	skill_input := helpers.Read[skillshelpers.AddTimeBulk](r).Time
+	skill_input := r.Context().Value("data").(*skillshelpers.AddTimeBulk)
+
 	skill_dto := &skillsschema.AddTimeBulkDto{
 		UserId: user_id,
-		Time:   skill_input.Time,
-		Skills: make([]*uuid.UUID, len(skill_input.SkillIds)),
+		Time:   skill_input.Time.Time,
+		Skills: make([]*uuid.UUID, len(skill_input.Time.SkillIds)),
 	}
 
-	copy(skill_dto.Skills, skill_input.SkillIds)
+	copy(skill_dto.Skills, skill_input.Time.SkillIds)
 
 	skill, err := h.ctrl.AddTimeBulk(skill_dto)
 	if err == db.ErrSkillNotFound {

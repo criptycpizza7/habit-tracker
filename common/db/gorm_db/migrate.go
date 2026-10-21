@@ -8,6 +8,7 @@ import (
 
 func migrate(db *gorm.DB) { // TODO: переделать под нормальные миграции
 	db.AutoMigrate(
+		&usermodels.RefreshToken{},
 		&usermodels.User{},
 		&skillmodels.Skill{},
 		&skillmodels.Story{},

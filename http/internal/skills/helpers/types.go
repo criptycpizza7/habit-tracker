@@ -1,14 +1,16 @@
 package skillshelpers
 
-import "github.com/google/uuid"
+import (
+	"github.com/google/uuid"
+)
 
 type addSkillInput struct {
-	Name    string `json:"name"`
-	MaxTime int    `json:"max_time"`
+	Name    string `json:"name" validate:"min=3,max=50"`
+	MaxTime int    `json:"max_time" validate:"min=1"`
 }
 
 type AddSkillInput struct {
-	Skill *addSkillInput `in:"body"`
+	Skill *addSkillInput `in:"body" validate:"required"`
 }
 
 type deleteSkillInput struct {
@@ -16,25 +18,25 @@ type deleteSkillInput struct {
 }
 
 type DeleteSkill struct {
-	SkillId *deleteSkillInput `in:"body"`
+	SkillId *deleteSkillInput `in:"body" validate:"required"`
 }
 
 type addTimeInput struct {
 	SkillId uuid.UUID `json:"skill_id"`
-	Time    int       `json:"time"`
+	Time    int       `json:"time" validate:"min=1"`
 }
 
 type AddTime struct {
-	Time *addTimeInput `in:"body"`
+	Time *addTimeInput `in:"body" validate:"required"`
 }
 
 type addTimeBulkInput struct {
-	SkillIds []*uuid.UUID `json:"skill_ids"`
-	Time     int          `json:"time"`
+	SkillIds []*uuid.UUID `json:"skill_ids" validate:"min=1,dive,required"`
+	Time     int          `json:"time" validate:"min=1"`
 }
 
 type AddTimeBulk struct {
-	Time *addTimeBulkInput `in:"body"`
+	Time *addTimeBulkInput `in:"body" validate:"required"`
 }
 
 type DeleteStory struct {

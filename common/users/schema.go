@@ -12,8 +12,8 @@ type UserDto struct {
 }
 
 type CreateUserDto struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username string `json:"username" validate:"min=3,max=50"`
+	Password string `json:"password" validate:"min=8,max=100"`
 }
 
 type LoginUserDto CreateUserDto
@@ -27,6 +27,12 @@ type LoginUserReturnDto struct {
 }
 
 type UpdateUserDto struct {
-	Username *string `json:"username"`
-	Password *string `json:"password"`
+	Username *string `json:"username" validate:"omitempty,min=3,max=50"`
+	Password *string `json:"password" validate:"omitempty,min=8,max=100"`
+}
+
+type TokenPairDto struct {
+	JWT              string
+	Refresh          string
+	RefreshExpiresAt time.Time
 }

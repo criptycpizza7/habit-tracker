@@ -1,11 +1,14 @@
 package gormusers
 
 import (
+	"time"
+
+	"github.com/google/uuid"
+
 	"github.com/criptycpizza7/habit-tracker/common/db"
 	gormdb "github.com/criptycpizza7/habit-tracker/common/db/gorm_db"
 	"github.com/criptycpizza7/habit-tracker/common/users"
 	usermodels "github.com/criptycpizza7/habit-tracker/common/users/gorm/models"
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -73,8 +76,10 @@ func (a *UserAccessor) Login(user *users.LoginUserDto) (*users.LoginUserReturnDt
 }
 
 func (a *UserAccessor) Update(id users.UserId, user *users.UpdateUserDto) (*users.UserDto, error) {
-	user_model := &usermodels.User{}
-	result := a.db.Model(user_model).First(&usermodels.User{ID: uuid.UUID(id)}).Clauses(clause.Returning{}).Updates(*user)
+	user_model := &usermodels.User{ID: uuid.UUID(id)}
+	result := a.db.Model(user_model).
+		Clauses(clause.Returning{}).
+		Updates(*user)
 	if result.Error == gorm.ErrRecordNotFound {
 		return nil, db.ErrUserNotFound
 	}
@@ -96,4 +101,47 @@ func (a *UserAccessor) Delete(id users.UserId) error {
 		return result.Error
 	}
 	return nil
+}
+
+func (a *UserAccessor) RotateRefreshToken(id users.UserId, refresh_token string, expires_at time.Time) error {
+	return a.db.Transaction(
+		func(tx *gorm.DB) error {
+			err := a.revokeRefreshTokens(tx, id)
+			if err != nil {
+				return err
+			}
+			err = a.writeRefreshToken(tx, id, refresh_token, expires_at)
+			return err
+		},
+	)
+}
+
+func (a *UserAccessor) writeRefreshToken(tx *gorm.DB, id users.UserId, refresh_token string, expires_at time.Time) error {
+	refreshTokenModel := &usermodels.RefreshToken{
+		UserID:    uuid.UUID(id),
+		Token:     refresh_token,
+		ExpiresAt: expires_at,
+		Revoked:   false,
+	}
+	result := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "user_id"}}, UpdateAll: true}).Create(
+		refreshTokenModel,
+	)
+	return result.Error
+}
+
+func (a *UserAccessor) revokeRefreshTokens(tx *gorm.DB, id users.UserId) error {
+	return tx.Model(&usermodels.RefreshToken{}).Where(
+		"user_id = ?",
+		id,
+	).Updates(map[string]interface{}{"revoked": true, "revoked_at": gorm.Expr("now()")}).Error
+}
+
+func (a *UserAccessor) VerifyRefreshToken(refresh_token_hash string) (*users.UserId, error) {
+	var token usermodels.RefreshToken
+	result := a.db.Select("user_id").Where(
+		"now() < expires_at and token = ? and revoked = false",
+		refresh_token_hash,
+	).Take(&token)
+	user_id := users.UserId(token.UserID)
+	return &user_id, result.Error
 }

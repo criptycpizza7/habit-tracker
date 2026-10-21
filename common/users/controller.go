@@ -1,10 +1,15 @@
 package users
 
 import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 )
 
 type UserController struct {
@@ -19,24 +24,57 @@ func (u *UserController) Get(id UserId) (*UserDto, error) {
 	return u.userStore.Get(id)
 }
 
-func (u *UserController) hashPassword(password string) (string, error) {
-	new_password, err := bcrypt.GenerateFromPassword([]byte(password), HASH_COST)
+func (u *UserController) makeHash(hashable_string string) (string, error) {
+	new_password, err := bcrypt.GenerateFromPassword([]byte(hashable_string), HASH_COST)
 	if err != nil {
 		return "", err
 	}
 	return string(new_password), nil
 }
 
+func (u *UserController) generateRefreshToken() string {
+	b := make([]byte, 32)
+	rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func (u *UserController) makeHashRefreshToken(refresh_token string) string {
+	sum := sha256.Sum256([]byte(refresh_token))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}
+
+func (u *UserController) generateTokenPair(id UserId, expiresAt time.Time) (jwt_token string, refresh_token string, err error) {
+	claims := JWTClaims{
+		id,
+		jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(JWT_TOKEN_TTL)),
+		},
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS512, claims)
+
+	token_string, err := token.SignedString(JWT_SECRET)
+
+	if err != nil {
+		return "", "", err
+	}
+
+	refresh_token_string := u.generateRefreshToken()
+	refresh_token_hash := u.makeHashRefreshToken(refresh_token_string)
+	err = u.userStore.RotateRefreshToken(id, refresh_token_hash, expiresAt)
+	return token_string, refresh_token_string, err
+}
+
 func (u *UserController) Register(user *CreateUserDto) (*UserDto, error) {
 	var err error
-	user.Password, err = u.hashPassword(user.Password)
+	user.Password, err = u.makeHash(user.Password)
 	if err != nil {
 		return nil, err
 	}
 	return u.userStore.Register(user)
 }
 
-func (u *UserController) Login(user *LoginUserDto) (*string, error) {
+func (u *UserController) Login(user *LoginUserDto) (*TokenPairDto, error) {
 	login_user, err := u.userStore.Login(user)
 	if err != nil {
 		return nil, err
@@ -47,18 +85,44 @@ func (u *UserController) Login(user *LoginUserDto) (*string, error) {
 		return nil, err
 	}
 
-	claims := JWTClaims{
-		login_user.ID,
-		jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(JWT_TOKEN_TTL)),
-		},
+	expires_at := time.Now().Add(REFRESH_TOKEN_TTL)
+
+	token_string, refresh_token_string, err := u.generateTokenPair(login_user.ID, expires_at)
+
+	if err != nil {
+		return nil, err
 	}
 
-	token := jwt.NewWithClaims(jwt.SigningMethodHS512, claims)
+	return &TokenPairDto{
+		JWT:              token_string,
+		Refresh:          refresh_token_string,
+		RefreshExpiresAt: expires_at,
+	}, nil
+}
 
-	token_string, err := token.SignedString(JWT_SECRET)
+func (u *UserController) Refresh(old_refresh_token string) (*TokenPairDto, error) {
+	old_refresh_token_hash := u.makeHashRefreshToken(old_refresh_token)
+	id, err := u.userStore.VerifyRefreshToken(old_refresh_token_hash)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrRefreshTokenInvalid
+	}
+	if err != nil {
+		return nil, err
+	}
 
-	return &token_string, err
+	expires_at := time.Now().Add(REFRESH_TOKEN_TTL)
+
+	jwt_token, refresh_token, err := u.generateTokenPair(*id, expires_at)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &TokenPairDto{
+		JWT:              jwt_token,
+		Refresh:          refresh_token,
+		RefreshExpiresAt: expires_at,
+	}, nil
 }
 
 func (u *UserController) Update(id UserId, user *UpdateUserDto) (*UserDto, error) {

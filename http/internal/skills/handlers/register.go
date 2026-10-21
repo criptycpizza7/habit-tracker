@@ -17,33 +17,38 @@ const (
 )
 
 func (h *SkillsHandlers) RegisterHandlers(router *router.Router) {
-	router.Group(
+	router.Group( // Группа скилов
 		func(r chi.Router) {
 			r.Use(middlewares.AuthMiddleware)
 
 			r.Get(SKILLS_ROUTE, h.ListSkills)
 			r.With(
 				httpin.NewInput(skillshelpers.AddSkillInput{}),
+				middlewares.ReadBodyMiddleware[skillshelpers.AddSkillInput](),
 			).Post(SKILLS_ROUTE, h.AddSkill)
 			r.With(
 				httpin.NewInput(skillshelpers.DeleteSkill{}),
+				middlewares.ReadBodyMiddleware[skillshelpers.DeleteSkill](),
 			).Delete(SKILLS_ROUTE, h.DeleteSkill)
 			r.With(
 				httpin.NewInput(skillshelpers.AddTime{}),
+				middlewares.ReadBodyMiddleware[skillshelpers.AddTime](),
 			).Post(TIME_ROUTE, h.AddTime)
 			r.With(
 				httpin.NewInput(skillshelpers.AddTimeBulk{}),
+				middlewares.ReadBodyMiddleware[skillshelpers.AddTimeBulk](),
 			).Post(TIME_BULK_ROUTE, h.AddTimeBulk)
 		},
 	)
 
-	router.Group(
+	router.Group( // Группа истории
 		func(r chi.Router) {
 			r.Use(middlewares.AuthMiddleware)
 
 			r.Get(STORY_ROUTE, h.ListStory)
 			r.With(
 				httpin.NewInput(skillshelpers.DeleteStory{}),
+				middlewares.ReadBodyMiddleware[skillshelpers.DeleteStory](),
 			).Delete(STORY_ITEM_ROUTE, h.DeleteStory)
 		},
 	)

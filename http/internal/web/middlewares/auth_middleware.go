@@ -52,7 +52,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 			helpers.WriteEmptyError(w, http.StatusUnauthorized)
 			return
 		case errors.Is(err, jwt.ErrTokenExpired):
-			helpers.WriteEmptyError(w, http.StatusForbidden)
+			helpers.WriteEmptyError(w, http.StatusUnauthorized)
 			return
 		default:
 			helpers.WriteEmptyError(w, http.StatusInternalServerError)

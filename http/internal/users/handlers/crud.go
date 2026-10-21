@@ -29,7 +29,7 @@ func (h *UserHandlers) Get(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserHandlers) Patch(w http.ResponseWriter, r *http.Request) {
 	user_id := r.Context().Value("user_id").(users.UserId)
-	user_body := helpers.Read[userhelpers.UpdateUserInput](r)
+	user_body := r.Context().Value("data").(*userhelpers.UpdateUserInput)
 
 	user, err := h.ctrl.Update(user_id, user_body.User)
 	if err == db.ErrUserNotFound {
