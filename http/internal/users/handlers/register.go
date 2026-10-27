@@ -43,6 +43,8 @@ func (h *UserHandlers) RegisterHandlers(router *router.Router) {
 			router.With(
 				httpin.NewInput(userhelpers.GetUser{}),
 			).Delete(USERS_ROUTE, h.Delete)
+
+			router.Post(USERS_ROUTE+"/logout", h.Logout)
 		},
 	)
 

@@ -106,7 +106,7 @@ func (a *UserAccessor) Delete(id users.UserId) error {
 func (a *UserAccessor) RotateRefreshToken(id users.UserId, refresh_token string, expires_at time.Time) error {
 	return a.db.Transaction(
 		func(tx *gorm.DB) error {
-			err := a.revokeRefreshTokens(tx, id)
+			err := a.revokeRefreshTokenTransaction(tx, id)
 			if err != nil {
 				return err
 			}
@@ -123,17 +123,21 @@ func (a *UserAccessor) writeRefreshToken(tx *gorm.DB, id users.UserId, refresh_t
 		ExpiresAt: expires_at,
 		Revoked:   false,
 	}
-	result := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "user_id"}}, UpdateAll: true}).Create(
+	result := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "user_id"}}, UpdateAll: true}).Create( // TODO: Сделать чтобы обновлялось только одно поле
 		refreshTokenModel,
 	)
 	return result.Error
 }
 
-func (a *UserAccessor) revokeRefreshTokens(tx *gorm.DB, id users.UserId) error {
+func (a *UserAccessor) revokeRefreshTokenTransaction(tx *gorm.DB, id users.UserId) error {
 	return tx.Model(&usermodels.RefreshToken{}).Where(
 		"user_id = ?",
 		id,
-	).Updates(map[string]interface{}{"revoked": true, "revoked_at": gorm.Expr("now()")}).Error
+	).Updates(map[string]interface{}{"revoked": true}).Error
+}
+
+func (a *UserAccessor) RevokeRefreshToken(id users.UserId) error {
+	return a.revokeRefreshTokenTransaction(a.db.DB, id)
 }
 
 func (a *UserAccessor) VerifyRefreshToken(refresh_token_hash string) (*users.UserId, error) {

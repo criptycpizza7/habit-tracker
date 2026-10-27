@@ -4,12 +4,14 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/criptycpizza7/habit-tracker/common/db"
 	"github.com/criptycpizza7/habit-tracker/common/users"
 	userhelpers "github.com/criptycpizza7/habit-tracker/http/internal/users/helpers"
 	"github.com/criptycpizza7/habit-tracker/http/internal/web/helpers"
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -76,20 +78,55 @@ func (h *UserHandlers) Login(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteResponse(w, http.StatusOK, token_return)
 }
 
-func (h *UserHandlers) Refresh(w http.ResponseWriter, r *http.Request) { // TODO: перезаписывать токен в одной и той же записи
+func (h UserHandlers) handleRefreshToken(w http.ResponseWriter, r *http.Request) (string, bool) {
 	cookie, err := r.Cookie("refresh_token")
 	if err == http.ErrNoCookie {
 		helpers.WriteError(w, http.StatusUnauthorized, "No refresh token provided")
-		return
+		return "", false
 	}
 	if err != nil {
 		helpers.WriteEmptyError(w, http.StatusInternalServerError)
+		return "", false
+	}
+	return cookie.Value, true
+}
+
+func (h *UserHandlers) tryGetAccessToken(r *http.Request) *users.AccessTokenDto {
+	authorization := r.Header.Get("Authorization")
+	if authorization == "" {
+		return nil
+	}
+
+	parts := strings.Split(authorization, " ")
+	if len(parts) != 2 || parts[0] != "Bearer" {
+		return nil
+	}
+
+	token_string := parts[1]
+	token, err := jwt.Parse(token_string, users.KeyFunc)
+	if err != nil {
+		return nil
+	}
+	expiration_date, err := token.Claims.GetExpirationTime()
+	if err != nil {
+		return nil
+	}
+
+	return &users.AccessTokenDto{
+		Token:     token_string,
+		ExpiresAt: expiration_date.Time,
+	}
+}
+
+func (h *UserHandlers) Refresh(w http.ResponseWriter, r *http.Request) {
+	refresh_token, ok := h.handleRefreshToken(w, r)
+	if !ok {
 		return
 	}
 
-	refresh_token := cookie.Value
+	access_token := h.tryGetAccessToken(r)
 
-	tokens, err := h.ctrl.Refresh(refresh_token)
+	tokens, err := h.ctrl.Refresh(refresh_token, access_token)
 	if err != nil {
 		h.clearRefreshCookie(w)
 		if errors.Is(err, users.ErrRefreshTokenInvalid) {
@@ -106,4 +143,35 @@ func (h *UserHandlers) Refresh(w http.ResponseWriter, r *http.Request) { // TODO
 	}
 	h.setRefreshCookie(w, tokens.Refresh, tokens.RefreshExpiresAt)
 	helpers.WriteResponse(w, http.StatusOK, token)
+}
+
+func (h *UserHandlers) parseAccessToken(token jwt.Token) *users.AccessTokenDto {
+	var expires_at time.Time
+	expires_at_raw, err := token.Claims.GetExpirationTime()
+	if err != nil {
+		expires_at = time.Now().Add(users.JWT_TOKEN_TTL)
+	} else {
+		expires_at = expires_at_raw.Time
+	}
+	return &users.AccessTokenDto{
+		Token:     token.Raw,
+		ExpiresAt: expires_at,
+	}
+}
+
+func (h *UserHandlers) Logout(w http.ResponseWriter, r *http.Request) {
+	user_id := r.Context().Value("user_id").(users.UserId)
+	access_token := r.Context().Value("access_token").(jwt.Token)
+
+	access_token_dto := h.parseAccessToken(access_token)
+
+	err := h.ctrl.Logout(user_id, access_token_dto)
+	if err != nil {
+		log.Println(err)
+		helpers.WriteEmptyError(w, http.StatusInternalServerError)
+		return
+	}
+
+	h.clearRefreshCookie(w)
+	helpers.WriteResponse(w, http.StatusOK, nil)
 }

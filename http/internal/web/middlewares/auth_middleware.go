@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/criptycpizza7/habit-tracker/common/cache/token_blacklist"
 	"github.com/criptycpizza7/habit-tracker/common/users"
 	"github.com/criptycpizza7/habit-tracker/http/internal/web/helpers"
 	"github.com/golang-jwt/jwt/v5"
@@ -36,6 +37,17 @@ func AuthMiddleware(next http.Handler) http.Handler {
 				helpers.WriteEmptyError(w, http.StatusUnauthorized)
 				return
 			}
+
+			is_revoked, err := token_blacklist.Get().IsRevoked(r.Context(), token_string)
+			if err != nil {
+				helpers.WriteEmptyError(w, http.StatusInternalServerError)
+				return
+			}
+			if is_revoked {
+				helpers.WriteEmptyError(w, http.StatusUnauthorized)
+				return
+			}
+
 			user_id := users.UserId{}
 			err = user_id.FromString(raw_user_id)
 			if err != nil {
@@ -43,6 +55,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 				return
 			}
 			ctx := context.WithValue(r.Context(), "user_id", user_id)
+			ctx = context.WithValue(ctx, "access_token", token)
 			r = r.WithContext(ctx)
 			next.ServeHTTP(w, r)
 		case errors.Is(err, jwt.ErrTokenMalformed):

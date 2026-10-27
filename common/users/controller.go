@@ -1,12 +1,14 @@
 package users
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"time"
 
+	"github.com/criptycpizza7/habit-tracker/common/cache/token_blacklist"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -100,7 +102,7 @@ func (u *UserController) Login(user *LoginUserDto) (*TokenPairDto, error) {
 	}, nil
 }
 
-func (u *UserController) Refresh(old_refresh_token string) (*TokenPairDto, error) {
+func (u *UserController) Refresh(old_refresh_token string, access_token *AccessTokenDto) (*TokenPairDto, error) {
 	old_refresh_token_hash := u.makeHashRefreshToken(old_refresh_token)
 	id, err := u.userStore.VerifyRefreshToken(old_refresh_token_hash)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -111,6 +113,11 @@ func (u *UserController) Refresh(old_refresh_token string) (*TokenPairDto, error
 	}
 
 	expires_at := time.Now().Add(REFRESH_TOKEN_TTL)
+
+	err = token_blacklist.Get().Revoke(context.Background(), access_token.Token, access_token.ExpiresAt)
+	if err != nil {
+		return nil, err
+	}
 
 	jwt_token, refresh_token, err := u.generateTokenPair(*id, expires_at)
 
@@ -123,6 +130,20 @@ func (u *UserController) Refresh(old_refresh_token string) (*TokenPairDto, error
 		Refresh:          refresh_token,
 		RefreshExpiresAt: expires_at,
 	}, nil
+}
+
+func (u *UserController) Logout(id UserId, access_token *AccessTokenDto) error {
+	err := u.userStore.RevokeRefreshToken(id)
+	if err != nil {
+		return err
+	}
+
+	err = token_blacklist.Get().Revoke(context.Background(), access_token.Token, access_token.ExpiresAt)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (u *UserController) Update(id UserId, user *UpdateUserDto) (*UserDto, error) {

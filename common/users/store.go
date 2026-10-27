@@ -11,4 +11,5 @@ type IUserStore interface {
 
 	RotateRefreshToken(id UserId, refresh_token string, expires_at time.Time) error
 	VerifyRefreshToken(refresh_token_hash string) (*UserId, error)
+	RevokeRefreshToken(id UserId) error
 }

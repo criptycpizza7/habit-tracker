@@ -36,3 +36,8 @@ type TokenPairDto struct {
 	Refresh          string
 	RefreshExpiresAt time.Time
 }
+
+type AccessTokenDto struct {
+	Token     string
+	ExpiresAt time.Time
+}

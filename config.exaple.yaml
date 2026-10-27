@@ -1,0 +1,16 @@
+http:
+  host: 127.0.0.1
+  port: 8000
+
+db:
+  host: 127.0.0.1
+  port: 5432
+  user: db_user
+  password: db_password
+  db_name: habit_tracker
+
+redis:
+  host: 127.0.0.1
+  port: 6379
+  password: redis_password
+  db: 1

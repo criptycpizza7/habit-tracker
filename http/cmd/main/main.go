@@ -5,6 +5,9 @@ import (
 	"net/http"
 
 	"github.com/criptycpizza7/habit-tracker/common"
+	"github.com/criptycpizza7/habit-tracker/common/cache/redis"
+	redisaccessor "github.com/criptycpizza7/habit-tracker/common/cache/redis/accessor"
+	"github.com/criptycpizza7/habit-tracker/common/cache/token_blacklist"
 	"github.com/criptycpizza7/habit-tracker/common/config"
 	gormdb "github.com/criptycpizza7/habit-tracker/common/db/gorm_db"
 	gormaccessors "github.com/criptycpizza7/habit-tracker/common/db/gorm_db/gorm_accessors"
@@ -24,10 +27,17 @@ func main() {
 	db_config := config.DBConfig{}
 	config.MustLoadConfig(&db_config)
 
+	token_blacklist_config := config.RedisConfig{}
+	config.MustLoadConfig(&token_blacklist_config)
+
 	gorm_cfg := &gorm.Config{
 		TranslateError: true,
 	}
 	db := gormdb.New(db_config, gorm_cfg)
+
+	redis := redis.New(token_blacklist_config)
+	token_blacklist_redis := redisaccessor.New(redis)
+	token_blacklist.New(token_blacklist_redis)
 
 	accessors := gormaccessors.New(db)
 	controllers := common.MakeControllers(accessors)
@@ -42,7 +52,7 @@ func main() {
 
 	log.Println("Starting server")
 
-	if err := web.RunServer(http_config, handlers, middlewares); err != nil { // поменять кучу аргументов на структуру
+	if err := web.RunServer(http_config, handlers, middlewares); err != nil { // TODO: поменять кучу аргументов на структуру
 		panic(err)
 	}
 }
