@@ -16,7 +16,5 @@ func New(cfg config.DBConfig, opts ...gorm.Option) *DB {
 		panic(err)
 	}
 
-	migrate(gorm_db)
-
 	return &DB{gorm_db}
 }
