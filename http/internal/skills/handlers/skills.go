@@ -13,9 +13,17 @@ import (
 	"github.com/criptycpizza7/habit-tracker/http/internal/web/helpers"
 )
 
-func (h *SkillsHandlers) ListSkills(w http.ResponseWriter, r *http.Request) { // TODO: пагинация
+func (h *SkillsHandlers) ListSkills(w http.ResponseWriter, r *http.Request) {
 	user_id := r.Context().Value("user_id").(users.UserId)
-	skills_list, err := h.ctrl.ListSkills(user_id)
+	data := r.Context().Value("data").(*skillshelpers.ListSkillsInput)
+	search_options := skillsschema.ListSkillsOptionsDto{
+		BaseOptionsDto: skillsschema.BaseOptionsDto{
+			Limit:  data.Limit,
+			Offset: data.Offset,
+			Search: data.Search,
+		},
+	}
+	skills_list, err := h.ctrl.ListSkills(user_id, search_options)
 	if err != nil {
 		log.Println(err)
 		helpers.WriteEmptyError(w, http.StatusInternalServerError)

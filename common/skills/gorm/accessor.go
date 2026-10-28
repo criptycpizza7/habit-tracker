@@ -28,9 +28,19 @@ func NewSkillAccessor(db *gormdb.DB) *SkillAccessor {
 	return &SkillAccessor{db}
 }
 
-func (a *SkillAccessor) ListSkills(user_id users.UserId) (*skillsschema.SkillsDto, error) {
+func (a *SkillAccessor) ListSkills(user_id users.UserId, options skillsschema.ListSkillsOptionsDto) (*skillsschema.SkillsDto, error) {
 	skills_result := []skillmodels.Skill{}
-	result := a.db.Where("user_id = ?", user_id).Find(&skills_result)
+	request := a.db.Where("user_id = ?", user_id)
+	if options.Search != nil {
+		request = request.Where("name ILIKE ?", "%"+*options.Search+"%")
+	}
+	if options.Limit != nil {
+		request = request.Limit(*options.Limit)
+		if options.Offset != nil {
+			request = request.Offset(*options.Offset)
+		}
+	}
+	result := request.Order("name asc").Find(&skills_result)
 	if result.Error != nil {
 		return nil, result.Error
 	}
@@ -172,13 +182,24 @@ func (a *SkillAccessor) addStoryBulk(time *skillsschema.AddTimeBulkDto) error {
 	return nil
 }
 
-func (a *SkillAccessor) ListStory(user_id users.UserId) (*skillsschema.ListStoryJoinDto, error) {
+func (a *SkillAccessor) ListStory(user_id users.UserId, options skillsschema.ListStoryInputDto) (*skillsschema.ListStoryJoinDto, error) {
 	story := &[]skillsschema.StoryJoinDto{}
-	result := a.db.Table("stories st").
+	request := a.db.Table("stories st").
 		Select("st.id as id, st.time as time, skills.name as name, skills.max_time as max_time, st.created_at as created_at").
-		Joins("JOIN skills on st.skill_id = skills.id AND st.deleted_at IS NULL AND skills.user_id = ?", user_id).
-		Order("st.created_at DESC").
-		Scan(&story)
+		Joins("JOIN skills on st.skill_id = skills.id AND st.deleted_at IS NULL AND skills.user_id = ?", user_id)
+
+	if options.Search != nil {
+		request = request.Where("skills.name ILIKE ?", "%"+*options.Search+"%")
+	}
+
+	if options.Limit != nil {
+		request = request.Limit(*options.Limit)
+		if options.Offset != nil {
+			request = request.Offset(*options.Offset)
+		}
+	}
+
+	result := request.Order("st.created_at DESC").Scan(&story)
 	if result.Error != nil {
 		return nil, result.Error
 	}

@@ -91,3 +91,17 @@ type StoryJoinDto struct {
 type ListStoryJoinDto struct {
 	Story *[]StoryJoinDto
 }
+
+type BaseOptionsDto struct {
+	Limit  *int
+	Offset *int
+	Search *string
+}
+
+type ListSkillsOptionsDto struct {
+	BaseOptionsDto
+}
+
+type ListStoryInputDto struct {
+	BaseOptionsDto
+}

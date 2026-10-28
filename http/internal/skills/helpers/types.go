@@ -53,3 +53,15 @@ type SkillOutput struct {
 type SkillsOutput struct {
 	Skills []*SkillOutput `json:"skills"`
 }
+
+type ListSkillsInput struct {
+	Limit  *int    `in:"query=limit" validate:"omitempty,min=1,max=50"`
+	Offset *int    `in:"query=offset" validate:"omitempty,min=1"`
+	Search *string `in:"query=search"`
+}
+
+type ListStoryInput struct {
+	Limit  *int    `in:"query=limit" validate:"omitempty,min=1,max=50"`
+	Offset *int    `in:"query=offset" validate:"omitempty,min=1"`
+	Search *string `in:"query=search"`
+}

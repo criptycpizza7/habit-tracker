@@ -13,7 +13,7 @@ const (
 	TIME_ROUTE       = SKILLS_ROUTE + "/time"
 	TIME_BULK_ROUTE  = SKILLS_ROUTE + "/bulk" + "/time"
 	STORY_ROUTE      = "/story"
-	STORY_ITEM_ROUTE = "/story/{id}"
+	STORY_ITEM_ROUTE = STORY_ROUTE + "/{id}"
 )
 
 func (h *SkillsHandlers) RegisterHandlers(router *router.Router) {
@@ -21,7 +21,10 @@ func (h *SkillsHandlers) RegisterHandlers(router *router.Router) {
 		func(r chi.Router) {
 			r.Use(middlewares.AuthMiddleware)
 
-			r.Get(SKILLS_ROUTE, h.ListSkills)
+			r.With(
+				httpin.NewInput(skillshelpers.ListSkillsInput{}),
+				middlewares.ReadBodyMiddleware[skillshelpers.ListSkillsInput](),
+			).Get(SKILLS_ROUTE, h.ListSkills)
 			r.With(
 				httpin.NewInput(skillshelpers.AddSkillInput{}),
 				middlewares.ReadBodyMiddleware[skillshelpers.AddSkillInput](),
@@ -45,7 +48,10 @@ func (h *SkillsHandlers) RegisterHandlers(router *router.Router) {
 		func(r chi.Router) {
 			r.Use(middlewares.AuthMiddleware)
 
-			r.Get(STORY_ROUTE, h.ListStory)
+			r.With(
+				httpin.NewInput(skillshelpers.ListStoryInput{}),
+				middlewares.ReadBodyMiddleware[skillshelpers.ListStoryInput](),
+			).Get(STORY_ROUTE, h.ListStory)
 			r.With(
 				httpin.NewInput(skillshelpers.DeleteStory{}),
 				middlewares.ReadBodyMiddleware[skillshelpers.DeleteStory](),

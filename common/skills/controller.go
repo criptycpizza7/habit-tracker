@@ -13,8 +13,8 @@ func NewController(skillStore ISkillStore) *SkillController {
 	return &SkillController{skillStore}
 }
 
-func (c *SkillController) ListSkills(user_id users.UserId) (*skillsschema.SkillsDto, error) {
-	return c.skillStore.ListSkills(user_id)
+func (c *SkillController) ListSkills(user_id users.UserId, options skillsschema.ListSkillsOptionsDto) (*skillsschema.SkillsDto, error) {
+	return c.skillStore.ListSkills(user_id, options)
 }
 
 func (c *SkillController) AddSkill(skill *skillsschema.AddSkillDto) (*skillsschema.SkillDto, error) {
@@ -33,8 +33,8 @@ func (c *SkillController) AddTimeBulk(time *skillsschema.AddTimeBulkDto) (*skill
 	return c.skillStore.AddTimeBulk(time)
 }
 
-func (c *SkillController) ListStory(user_id users.UserId) (*skillsschema.StoryDto, error) {
-	story_join, err := c.skillStore.ListStory(user_id)
+func (c *SkillController) ListStory(user_id users.UserId, options skillsschema.ListStoryInputDto) (*skillsschema.StoryDto, error) {
+	story_join, err := c.skillStore.ListStory(user_id, options)
 	story := &skillsschema.StoryDto{Story: make([]*skillsschema.StoryItemDto, 0)}
 	if err != nil {
 		return nil, err

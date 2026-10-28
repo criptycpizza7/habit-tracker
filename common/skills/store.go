@@ -6,12 +6,12 @@ import (
 )
 
 type ISkillStore interface {
-	ListSkills(user_id users.UserId) (*skillsschema.SkillsDto, error)
+	ListSkills(user_id users.UserId, options skillsschema.ListSkillsOptionsDto) (*skillsschema.SkillsDto, error)
 	AddSkill(skill *skillsschema.AddSkillDto) (*skillsschema.SkillDto, error)
 	DeleteSkill(skill *skillsschema.DeleteSkillDto) error
 	AddTime(time *skillsschema.AddTimeDto) (*skillsschema.AddTimeReturnDto, error)
 	AddTimeBulk(time *skillsschema.AddTimeBulkDto) (*skillsschema.AddTimeBulkReturnDto, error)
 
-	ListStory(user_id users.UserId) (*skillsschema.ListStoryJoinDto, error)
+	ListStory(user_id users.UserId, options skillsschema.ListStoryInputDto) (*skillsschema.ListStoryJoinDto, error)
 	DeleteStory(story *skillsschema.DeleteStoryDto) (*skillsschema.AddTimeReturnDto, error)
 }
