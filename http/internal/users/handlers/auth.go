@@ -127,7 +127,7 @@ func (h *UserHandlers) Refresh(w http.ResponseWriter, r *http.Request) {
 
 	access_token := h.tryGetAccessToken(r)
 
-	tokens, err := h.ctrl.Refresh(refresh_token, access_token)
+	tokens, err := h.ctrl.Refresh(r.Context(), refresh_token, access_token)
 	if err != nil {
 		h.clearRefreshCookie(w)
 		if errors.Is(err, users.ErrRefreshTokenInvalid) {
@@ -166,7 +166,7 @@ func (h *UserHandlers) Logout(w http.ResponseWriter, r *http.Request) {
 
 	access_token_dto := h.parseAccessToken(access_token)
 
-	err := h.ctrl.Logout(*user_id, access_token_dto)
+	err := h.ctrl.Logout(r.Context(), *user_id, access_token_dto)
 	if err != nil {
 		log.Println(err)
 		helpers.WriteEmptyError(w, http.StatusInternalServerError)

@@ -102,7 +102,7 @@ func (u *UserController) Login(user *LoginUserDto) (*TokenPairDto, error) {
 	}, nil
 }
 
-func (u *UserController) Refresh(old_refresh_token string, access_token *AccessTokenDto) (*TokenPairDto, error) {
+func (u *UserController) Refresh(ctx context.Context, old_refresh_token string, access_token *AccessTokenDto) (*TokenPairDto, error) {
 	old_refresh_token_hash := u.makeHashRefreshToken(old_refresh_token)
 	id, err := u.userStore.VerifyRefreshToken(old_refresh_token_hash)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -114,7 +114,7 @@ func (u *UserController) Refresh(old_refresh_token string, access_token *AccessT
 
 	expires_at := time.Now().Add(REFRESH_TOKEN_TTL)
 
-	err = token_blacklist.Get().Revoke(context.Background(), access_token.Token, access_token.ExpiresAt)
+	err = token_blacklist.Get().Revoke(ctx, access_token.Token, access_token.ExpiresAt)
 	if err != nil {
 		return nil, err
 	}
@@ -132,13 +132,13 @@ func (u *UserController) Refresh(old_refresh_token string, access_token *AccessT
 	}, nil
 }
 
-func (u *UserController) Logout(id UserId, access_token *AccessTokenDto) error {
+func (u *UserController) Logout(ctx context.Context, id UserId, access_token *AccessTokenDto) error {
 	err := u.userStore.RevokeRefreshToken(id)
 	if err != nil {
 		return err
 	}
 
-	err = token_blacklist.Get().Revoke(context.Background(), access_token.Token, access_token.ExpiresAt)
+	err = token_blacklist.Get().Revoke(ctx, access_token.Token, access_token.ExpiresAt)
 	if err != nil {
 		return err
 	}
