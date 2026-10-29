@@ -10,6 +10,7 @@ import (
 	"github.com/criptycpizza7/habit-tracker/common/db"
 	"github.com/criptycpizza7/habit-tracker/common/users"
 	userhelpers "github.com/criptycpizza7/habit-tracker/http/internal/users/helpers"
+	"github.com/criptycpizza7/habit-tracker/http/internal/web/ctx"
 	"github.com/criptycpizza7/habit-tracker/http/internal/web/helpers"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
@@ -40,7 +41,7 @@ func (h *UserHandlers) clearRefreshCookie(w http.ResponseWriter) {
 }
 
 func (h *UserHandlers) Register(w http.ResponseWriter, r *http.Request) {
-	user_body := r.Context().Value("data").(*userhelpers.CreateUserInput)
+	user_body := ctx.DataFromContext[userhelpers.CreateUserInput](r.Context())
 
 	user, err := h.ctrl.Register(user_body.User)
 	if err == db.ErrUserAlreadyExists {
@@ -57,7 +58,7 @@ func (h *UserHandlers) Register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *UserHandlers) Login(w http.ResponseWriter, r *http.Request) {
-	user_body := r.Context().Value("data").(*userhelpers.LoginUserInput)
+	user_body := ctx.DataFromContext[userhelpers.LoginUserInput](r.Context())
 
 	user := users.LoginUserDto(*user_body.User)
 
@@ -78,7 +79,7 @@ func (h *UserHandlers) Login(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteResponse(w, http.StatusOK, token_return)
 }
 
-func (h UserHandlers) handleRefreshToken(w http.ResponseWriter, r *http.Request) (string, bool) {
+func (h UserHandlers) getRefreshToken(w http.ResponseWriter, r *http.Request) (string, bool) {
 	cookie, err := r.Cookie("refresh_token")
 	if err == http.ErrNoCookie {
 		helpers.WriteError(w, http.StatusUnauthorized, "No refresh token provided")
@@ -119,7 +120,7 @@ func (h *UserHandlers) tryGetAccessToken(r *http.Request) *users.AccessTokenDto 
 }
 
 func (h *UserHandlers) Refresh(w http.ResponseWriter, r *http.Request) {
-	refresh_token, ok := h.handleRefreshToken(w, r)
+	refresh_token, ok := h.getRefreshToken(w, r)
 	if !ok {
 		return
 	}
@@ -145,7 +146,7 @@ func (h *UserHandlers) Refresh(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteResponse(w, http.StatusOK, token)
 }
 
-func (h *UserHandlers) parseAccessToken(token jwt.Token) *users.AccessTokenDto {
+func (h *UserHandlers) parseAccessToken(token *jwt.Token) *users.AccessTokenDto {
 	var expires_at time.Time
 	expires_at_raw, err := token.Claims.GetExpirationTime()
 	if err != nil {
@@ -160,12 +161,12 @@ func (h *UserHandlers) parseAccessToken(token jwt.Token) *users.AccessTokenDto {
 }
 
 func (h *UserHandlers) Logout(w http.ResponseWriter, r *http.Request) {
-	user_id := r.Context().Value("user_id").(users.UserId)
-	access_token := r.Context().Value("access_token").(jwt.Token)
+	user_id := ctx.UserIdFromContext(r.Context())
+	access_token := ctx.AccessTokenFromContext(r.Context())
 
 	access_token_dto := h.parseAccessToken(access_token)
 
-	err := h.ctrl.Logout(user_id, access_token_dto)
+	err := h.ctrl.Logout(*user_id, access_token_dto)
 	if err != nil {
 		log.Println(err)
 		helpers.WriteEmptyError(w, http.StatusInternalServerError)

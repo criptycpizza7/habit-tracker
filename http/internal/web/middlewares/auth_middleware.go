@@ -1,13 +1,13 @@
 package middlewares
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/criptycpizza7/habit-tracker/common/cache/token_blacklist"
 	"github.com/criptycpizza7/habit-tracker/common/users"
+	ctx_pkg "github.com/criptycpizza7/habit-tracker/http/internal/web/ctx"
 	"github.com/criptycpizza7/habit-tracker/http/internal/web/helpers"
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -54,8 +54,8 @@ func AuthMiddleware(next http.Handler) http.Handler {
 				helpers.WriteEmptyError(w, http.StatusUnauthorized)
 				return
 			}
-			ctx := context.WithValue(r.Context(), "user_id", user_id)
-			ctx = context.WithValue(ctx, "access_token", token)
+			ctx := ctx_pkg.WithUserId(r.Context(), user_id)
+			ctx = ctx_pkg.WithAccessToken(ctx, *token)
 			r = r.WithContext(ctx)
 			next.ServeHTTP(w, r)
 		case errors.Is(err, jwt.ErrTokenMalformed):
