@@ -149,3 +149,32 @@ func (a *UserAccessor) VerifyRefreshToken(refresh_token_hash string) (*users.Use
 	user_id := users.UserId(token.UserID)
 	return &user_id, result.Error
 }
+
+func (a *UserAccessor) GetUserByTelegramId(telegram_id int64) (*users.UserDto, error) {
+	user := &usermodels.User{}
+	result := a.db.First(user, "tg_id = ? and tg_confirmed = true", telegram_id)
+	if result.Error == gorm.ErrRecordNotFound {
+		return nil, db.ErrUserNotFound
+	}
+	if result.Error != nil {
+		return nil, result.Error
+	}
+	return fromGormToDto(user), nil
+}
+
+func (a *UserAccessor) SaveTgCode(userCode *users.UserIDsCodeDto) error {
+	result := a.db.Model(&usermodels.User{}).
+		Where("id = ?", userCode.UserID).
+		Update("tg_code", userCode.Code)
+	return result.Error
+}
+
+func (a *UserAccessor) ConfirmTGCode(userCode *users.UserCodeDto) error {
+	result := a.db.Model(&usermodels.User{}).
+		Where("id = ? and tg_code = ?", userCode.UserID, userCode.Code).
+		Updates(map[string]interface{}{"tg_code": nil, "tg_confirmed": true})
+	if result.RowsAffected == 0 {
+		return ErrConfirmationCodeNotFound
+	}
+	return result.Error
+}

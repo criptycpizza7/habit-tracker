@@ -2,6 +2,9 @@ http:
   host: 127.0.0.1
   port: 8000
 
+tg:
+  token: your_telegram_bot_token
+
 db:
   host: 127.0.0.1
   port: 5432

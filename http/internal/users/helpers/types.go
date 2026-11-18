@@ -19,3 +19,19 @@ type UpdateUserInput struct {
 type Token struct {
 	JWT string `json:"jwt"`
 }
+
+type tgID struct {
+	TGID int64 `json:"tg_id"`
+}
+
+type LinkTgInput struct {
+	TGID *tgID `in:"body=json" validate:"required"`
+}
+
+type tgConfirmationCode struct {
+	Code string `json:"code"`
+}
+
+type TgConfirmationCodeInput struct {
+	Code tgConfirmationCode `in:"body=json" validate:"required"`
+}

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/criptycpizza7/habit-tracker/common"
+	globalconfig "github.com/criptycpizza7/habit-tracker/common/config/global"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -23,17 +24,28 @@ func path() (string, error) {
 	return path, nil
 }
 
-func readFile(path string) ([]byte, error) {
-	return os.ReadFile(path)
+func loadRawConfig(config_path string) {
+	config_path, err := path()
+	if err != nil {
+		panic(err)
+	}
+
+	raw_full_config, err := os.ReadFile(config_path)
+	if err != nil {
+		panic(err)
+	}
+
+	config_map := make(map[string]any)
+	err = yaml.Unmarshal(raw_full_config, &config_map)
+	if err != nil {
+		panic(err)
+	}
+
+	globalconfig.SetGlobalConfigMap(&config_map)
 }
 
-func loadServiceConfig(raw_full_config []byte, service_name string) ([]byte, error) {
-	config_map := make(map[string]any)
-
-	err := yaml.Unmarshal(raw_full_config, &config_map)
-	if err != nil {
-		return []byte(""), err
-	}
+func loadServiceConfig(service_name string) ([]byte, error) {
+	config_map := *globalconfig.GlobalConfigMap()
 
 	raw_config_map, ok := config_map[service_name].(map[string]any)
 	if !ok {
@@ -48,17 +60,12 @@ func loadServiceConfig(raw_full_config []byte, service_name string) ([]byte, err
 }
 
 func MustLoadConfig(config IConfig) {
-	config_path, err := path()
-	if err != nil {
-		panic(err)
+
+	if globalconfig.GlobalConfigMap() == nil {
+		loadRawConfig(config.ServiceName())
 	}
 
-	raw_full_config, err := readFile(config_path)
-	if err != nil {
-		panic(err)
-	}
-
-	raw_config, err := loadServiceConfig(raw_full_config, config.ServiceName())
+	raw_config, err := loadServiceConfig(config.ServiceName())
 	if err != nil {
 		panic(err)
 	}

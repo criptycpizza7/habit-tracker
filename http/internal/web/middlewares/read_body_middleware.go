@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
+	contexthelpers "github.com/criptycpizza7/habit-tracker/common/context"
 	"github.com/criptycpizza7/habit-tracker/common/validate"
-	ctx_pkg "github.com/criptycpizza7/habit-tracker/http/internal/web/ctx"
 	"github.com/criptycpizza7/habit-tracker/http/internal/web/helpers"
 	"github.com/ggicci/httpin"
 	"github.com/go-playground/validator/v10"
@@ -40,7 +40,7 @@ func ReadBodyMiddleware[T any]() func(http.Handler) http.Handler {
 				helpers.WriteError(w, http.StatusBadRequest, errorStr)
 				return
 			}
-			ctx := ctx_pkg.WithData(r.Context(), *data)
+			ctx := contexthelpers.WithData(r.Context(), *data)
 			r = r.WithContext(ctx)
 			next.ServeHTTP(w, r)
 		})

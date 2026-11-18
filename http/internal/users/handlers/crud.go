@@ -4,14 +4,14 @@ import (
 	"log"
 	"net/http"
 
+	contexthelpers "github.com/criptycpizza7/habit-tracker/common/context"
 	"github.com/criptycpizza7/habit-tracker/common/db"
 	userhelpers "github.com/criptycpizza7/habit-tracker/http/internal/users/helpers"
-	"github.com/criptycpizza7/habit-tracker/http/internal/web/ctx"
 	"github.com/criptycpizza7/habit-tracker/http/internal/web/helpers"
 )
 
 func (h *UserHandlers) Get(w http.ResponseWriter, r *http.Request) {
-	user_id := ctx.UserIdFromContext(r.Context())
+	user_id := contexthelpers.UserIdFromContext(r.Context())
 	user, err := h.ctrl.Get(*user_id)
 
 	if err == db.ErrUserNotFound {
@@ -29,8 +29,8 @@ func (h *UserHandlers) Get(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserHandlers) Patch(w http.ResponseWriter, r *http.Request) {
 
-	user_id := ctx.UserIdFromContext(r.Context())
-	user_body := ctx.DataFromContext[userhelpers.UpdateUserInput](r.Context())
+	user_id := contexthelpers.UserIdFromContext(r.Context())
+	user_body := contexthelpers.DataFromContext[userhelpers.UpdateUserInput](r.Context())
 
 	user, err := h.ctrl.Update(*user_id, user_body.User)
 	if err == db.ErrUserNotFound {
@@ -51,7 +51,7 @@ func (h *UserHandlers) Patch(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserHandlers) Delete(w http.ResponseWriter, r *http.Request) {
 
-	user_id := ctx.UserIdFromContext(r.Context())
+	user_id := contexthelpers.UserIdFromContext(r.Context())
 
 	err := h.ctrl.Delete(*user_id)
 	if err == db.ErrUserNotFound {

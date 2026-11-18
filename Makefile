@@ -1,9 +1,15 @@
-.PHONY: http migration
+.PHONY: http migration upgrade downgrade tg
 
 http:
 	go run http/cmd/main/main.go
 
+tg:
+	go run tg/cmd/main/main.go
+
 migration:
+	migrate -path db/migrations -database "postgres://db_user:db_password@localhost:5432/habit_tracker?sslmode=disable" create -ext sql -dir db/migrations $(name)
+
+upgrade:
 	migrate -path db/migrations -database "postgres://db_user:db_password@localhost:5432/habit_tracker?sslmode=disable" up
 
 downgrade:

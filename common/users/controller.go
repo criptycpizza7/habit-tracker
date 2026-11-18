@@ -6,9 +6,11 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"math/big"
 	"time"
 
 	"github.com/criptycpizza7/habit-tracker/common/cache/token_blacklist"
+	"github.com/criptycpizza7/habit-tracker/common/tg_binder"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -152,4 +154,45 @@ func (u *UserController) Update(id UserId, user *UpdateUserDto) (*UserDto, error
 
 func (u *UserController) Delete(id UserId) error {
 	return u.userStore.Delete(id)
+}
+
+func (u *UserController) GetUserByTelegramId(telegram_id int64) (*UserDto, error) {
+	return u.userStore.GetUserByTelegramId(telegram_id)
+}
+
+func generateTgCode() (string, error) {
+	const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	length := big.NewInt(int64(len(charset)))
+
+	result := make([]byte, 8)
+	for i := range result {
+		n, err := rand.Int(rand.Reader, length)
+		if err != nil {
+			return "", err
+		}
+		result[i] = charset[n.Int64()]
+	}
+	return string(result), nil
+
+}
+
+func (u *UserController) LinkTg(userIDs *UserIDsDto) error {
+	code, err := generateTgCode()
+	if err != nil {
+		return err
+	}
+	err = tg_binder.SendMessage(userIDs.TGID, code)
+	if err != nil {
+		return err
+	}
+	userCode := &UserIDsCodeDto{
+		UserID: userIDs.UserID,
+		Code:   &code,
+	}
+	err = u.userStore.SaveTgCode(userCode)
+	return err
+}
+
+func (u *UserController) ConfirmTG(userCode *UserCodeDto) error {
+	return u.userStore.ConfirmTGCode(userCode)
 }

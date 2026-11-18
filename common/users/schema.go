@@ -41,3 +41,18 @@ type AccessTokenDto struct {
 	Token     string
 	ExpiresAt time.Time
 }
+
+type UserIDsDto struct {
+	UserID *UserId
+	TGID   int64
+}
+
+type UserCodeDto struct {
+	UserID *UserId
+	Code   *string
+}
+
+type UserIDsCodeDto struct {
+	UserID *UserId
+	Code   *string
+}

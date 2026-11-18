@@ -1,6 +1,10 @@
 package gormskills
 
 import (
+	"errors"
+
+	"github.com/google/uuid"
+
 	"github.com/criptycpizza7/habit-tracker/common/db"
 	gormdb "github.com/criptycpizza7/habit-tracker/common/db/gorm_db"
 	skillmodels "github.com/criptycpizza7/habit-tracker/common/skills/gorm/models"
@@ -28,18 +32,20 @@ func NewSkillAccessor(db *gormdb.DB) *SkillAccessor {
 	return &SkillAccessor{db}
 }
 
-func (a *SkillAccessor) ListSkills(user_id users.UserId, options skillsschema.ListSkillsOptionsDto) (*skillsschema.SkillsDto, error) {
+func (a *SkillAccessor) ListSkills(user_id users.UserId, options *skillsschema.ListSkillsOptionsDto) (*skillsschema.SkillsDto, error) {
 	skills_result := []skillmodels.Skill{}
 	request := a.db.Where("user_id = ?", user_id)
-	if options.Search != nil {
+
+	if options != nil && options.Search != nil {
 		request = request.Where("name ILIKE ?", "%"+*options.Search+"%")
 	}
-	if options.Limit != nil {
+	if options != nil && options.Limit != nil {
 		request = request.Limit(*options.Limit)
 		if options.Offset != nil {
 			request = request.Offset(*options.Offset)
 		}
 	}
+
 	result := request.Order("name asc").Find(&skills_result)
 	if result.Error != nil {
 		return nil, result.Error
@@ -62,6 +68,9 @@ func (a *SkillAccessor) AddSkill(skill *skillsschema.AddSkillDto) (*skillsschema
 		MaxTime: skill.MaxTime,
 	}
 	result := a.db.Create(skill_model)
+	if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
+		return nil, db.ErrSkillAlreadyExists
+	}
 	if result.Error != nil {
 		return nil, result.Error
 	}
@@ -98,13 +107,24 @@ func (a *SkillAccessor) AddTime(time *skillsschema.AddTimeDto) (*skillsschema.Ad
 
 func (a *SkillAccessor) addTime(time *skillsschema.AddTimeDto) (*skillsschema.AddTimeReturnDto, error) {
 	skill := &skillmodels.Skill{}
-	result := (a.db.Model(skill).Where(
-		"id = ? and user_id = ?",
-		time.SkillId,
-		time.UserID,
-	).
-		Clauses(clause.Returning{}).
-		UpdateColumn("current_time", gorm.Expr("\"current_time\" + ?", time.Time)))
+	var result *gorm.DB
+	if time.SkillId != nil {
+		result = (a.db.Model(skill).Where(
+			"user_id = ? and id = ?", // TODO:разобраться как работает тут индекс на user_id
+			time.UserID,
+			time.SkillId,
+		))
+	} else if time.SkillName != nil {
+		result = (a.db.Model(skill).Where(
+			"user_id = ? and name = ?",
+			time.UserID,
+			time.SkillName,
+		))
+	} else {
+		return nil, db.ErrAddTimeDtoMalformed
+	}
+	result = result.Clauses(clause.Returning{}).
+		UpdateColumn("current_time", gorm.Expr("\"current_time\" + ?", time.Time))
 
 	if result.Error != nil {
 		return nil, result.Error
@@ -116,9 +136,34 @@ func (a *SkillAccessor) addTime(time *skillsschema.AddTimeDto) (*skillsschema.Ad
 	return &skill_return, nil
 }
 
+func (a *SkillAccessor) resolveSkillId(time *skillsschema.AddTimeDto) (*uuid.UUID, error) {
+	if time.SkillId != nil {
+		return time.SkillId, nil
+	}
+	if time.SkillName != nil {
+		skill := &skillmodels.Skill{}
+		result := a.db.Where(
+			"user_id = ? and name = ?",
+			time.UserID,
+			time.SkillName,
+		).First(skill)
+		if result.Error != nil {
+			return nil, result.Error
+		}
+		return &skill.ID, nil
+	}
+	return nil, db.ErrAddTimeDtoMalformed
+}
+
 func (a *SkillAccessor) addStory(time *skillsschema.AddTimeDto) error {
+	skill_id, err := a.resolveSkillId(time)
+	if err != nil {
+		return err
+	}
+	time.SkillId = skill_id
+
 	story := &skillmodels.Story{
-		SkillId: time.SkillId,
+		SkillId: *time.SkillId,
 		UserId:  time.UserID,
 		Time:    time.Time,
 	}
@@ -182,17 +227,16 @@ func (a *SkillAccessor) addStoryBulk(time *skillsschema.AddTimeBulkDto) error {
 	return nil
 }
 
-func (a *SkillAccessor) ListStory(user_id users.UserId, options skillsschema.ListStoryInputDto) (*skillsschema.ListStoryJoinDto, error) {
+func (a *SkillAccessor) ListStory(user_id users.UserId, options *skillsschema.ListStoryInputDto) (*skillsschema.ListStoryJoinDto, error) {
 	story := &[]skillsschema.StoryJoinDto{}
 	request := a.db.Table("stories st").
 		Select("st.id as id, st.time as time, skills.name as name, skills.max_time as max_time, st.created_at as created_at").
 		Joins("JOIN skills on st.skill_id = skills.id AND st.deleted_at IS NULL AND skills.user_id = ?", user_id)
 
-	if options.Search != nil {
+	if options != nil && options.Search != nil {
 		request = request.Where("skills.name ILIKE ?", "%"+*options.Search+"%")
 	}
-
-	if options.Limit != nil {
+	if options != nil && options.Limit != nil {
 		request = request.Limit(*options.Limit)
 		if options.Offset != nil {
 			request = request.Offset(*options.Offset)

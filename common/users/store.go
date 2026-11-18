@@ -12,4 +12,8 @@ type IUserStore interface {
 	RotateRefreshToken(id UserId, refresh_token string, expires_at time.Time) error
 	VerifyRefreshToken(refresh_token_hash string) (*UserId, error)
 	RevokeRefreshToken(id UserId) error
+
+	GetUserByTelegramId(telegram_id int64) (*UserDto, error)
+	SaveTgCode(userCode *UserIDsCodeDto) error
+	ConfirmTGCode(userCode *UserCodeDto) error
 }

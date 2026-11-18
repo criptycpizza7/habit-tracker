@@ -45,8 +45,17 @@ func (h *UserHandlers) RegisterHandlers(router *router.Router) {
 			).Delete(USERS_ROUTE, h.Delete)
 
 			router.Post(USERS_ROUTE+"/logout", h.Logout)
+
+			router.With(
+				httpin.NewInput(userhelpers.LinkTgInput{}),
+				middlewares.ReadBodyMiddleware[userhelpers.LinkTgInput](),
+			).Post(USERS_ROUTE+"/link-tg", h.LinkTg)
+
+			router.With(
+				httpin.NewInput(userhelpers.TgConfirmationCodeInput{}),
+				middlewares.ReadBodyMiddleware[userhelpers.TgConfirmationCodeInput](),
+			).Post(USERS_ROUTE+"/confirm-tg", h.ConfirmTgLink)
 		},
 	)
-
 	router.Post(REFRESH_ROUTE, h.Refresh)
 }

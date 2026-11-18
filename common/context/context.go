@@ -1,4 +1,4 @@
-package ctx
+package contexthelpers
 
 import (
 	"context"
@@ -10,6 +10,8 @@ import (
 type userIdKey string
 type dataKey string
 type accessTokenKey string
+type userKey string
+type tgIDKey string
 
 func WithUserId(ctx context.Context, userId users.UserId) context.Context {
 	return context.WithValue(ctx, userIdKey("user_id"), userId)
@@ -45,4 +47,28 @@ func AccessTokenFromContext(ctx context.Context) *jwt.Token {
 		return nil
 	}
 	return &token
+}
+
+func WithUser(ctx context.Context, user users.UserDto) context.Context {
+	return context.WithValue(ctx, userKey("user"), user)
+}
+
+func UserFromContext(ctx context.Context) *users.UserDto {
+	user, ok := ctx.Value(userKey("user")).(users.UserDto)
+	if !ok {
+		return nil
+	}
+	return &user
+}
+
+func WithTgID(ctx context.Context, tgID int64) context.Context {
+	return context.WithValue(ctx, tgIDKey("tg_id"), tgID)
+}
+
+func TgIDFromContext(ctx context.Context) *int64 {
+	tgID, ok := ctx.Value(tgIDKey("tg_id")).(int64)
+	if !ok {
+		return nil
+	}
+	return &tgID
 }

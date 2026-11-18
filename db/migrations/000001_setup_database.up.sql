@@ -27,9 +27,11 @@ CREATE TABLE skills (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP NULL,
-
-    CONSTRAINT skills_name_user_id_unique UNIQUE (name, user_id)
 );
+
+CREATE UNIQUE INDEX skills_name_user_id_unique
+ON skills (name, user_id)
+WHERE deleted_at IS NULL;
 
 CREATE TABLE stories (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

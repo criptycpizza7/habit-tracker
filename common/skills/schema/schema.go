@@ -3,9 +3,8 @@ package skillsschema
 import (
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/criptycpizza7/habit-tracker/common/users"
+	"github.com/google/uuid"
 )
 
 // TODO: Разобрать файл
@@ -45,9 +44,10 @@ type StoryDto struct {
 }
 
 type AddTimeDto struct {
-	UserID  users.UserId `json:"user_id"`
-	SkillId uuid.UUID    `json:"skill_id"`
-	Time    int          `json:"time"`
+	UserID    users.UserId `json:"user_id"`
+	SkillId   *uuid.UUID   `json:"skill_id"`
+	SkillName *string      `json:"skill_name"`
+	Time      int          `json:"time"`
 }
 
 type AddTimeBulkDto struct {

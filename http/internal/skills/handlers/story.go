@@ -4,17 +4,17 @@ import (
 	"log"
 	"net/http"
 
+	contexthelpers "github.com/criptycpizza7/habit-tracker/common/context"
 	"github.com/criptycpizza7/habit-tracker/common/db"
 	skillsschema "github.com/criptycpizza7/habit-tracker/common/skills/schema"
 	skillshelpers "github.com/criptycpizza7/habit-tracker/http/internal/skills/helpers"
-	"github.com/criptycpizza7/habit-tracker/http/internal/web/ctx"
 	"github.com/criptycpizza7/habit-tracker/http/internal/web/helpers"
 )
 
 func (h *SkillsHandlers) ListStory(w http.ResponseWriter, r *http.Request) {
-	user_id := ctx.UserIdFromContext(r.Context())
-	data := ctx.DataFromContext[skillshelpers.ListStoryInput](r.Context())
-	story_options := skillsschema.ListStoryInputDto{
+	user_id := contexthelpers.UserIdFromContext(r.Context())
+	data := contexthelpers.DataFromContext[skillshelpers.ListStoryInput](r.Context())
+	story_options := &skillsschema.ListStoryInputDto{
 		BaseOptionsDto: skillsschema.BaseOptionsDto{
 			Limit:  data.Limit,
 			Offset: data.Offset,
@@ -32,8 +32,8 @@ func (h *SkillsHandlers) ListStory(w http.ResponseWriter, r *http.Request) {
 
 func (h *SkillsHandlers) DeleteStory(w http.ResponseWriter, r *http.Request) {
 
-	user_id := ctx.UserIdFromContext(r.Context())
-	story_input := ctx.DataFromContext[skillshelpers.DeleteStory](r.Context())
+	user_id := contexthelpers.UserIdFromContext(r.Context())
+	story_input := contexthelpers.DataFromContext[skillshelpers.DeleteStory](r.Context())
 
 	story := &skillsschema.DeleteStoryDto{
 		UserId:  *user_id,
