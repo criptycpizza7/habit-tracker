@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 )
 
-type Skill struct { // TODO: добавить unique (userID, Name)
+type Skill struct {
 	gorm.Model
 	ID          uuid.UUID    `gorm:"primary_key;type:uuid;default:gen_random_uuid()"`
 	Name        string       `gorm:"type:varchar(255);not null; index:idx_unique_name_userid,unique"`

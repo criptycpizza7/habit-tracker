@@ -9,7 +9,7 @@ import (
 
 func main() {
 	tg_bot := tg.TGBot{}
-	tg_bot.BuildBot(context.TODO())
+	tg_bot.BuildBot(context.Background())
 	log.Println("Starting Telegram bot...")
 	tg_bot.Start()
 }

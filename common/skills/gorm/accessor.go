@@ -110,13 +110,13 @@ func (a *SkillAccessor) addTime(time *skillsschema.AddTimeDto) (*skillsschema.Ad
 	var result *gorm.DB
 	if time.SkillId != nil {
 		result = (a.db.Model(skill).Where(
-			"user_id = ? and id = ?", // TODO:разобраться как работает тут индекс на user_id
+			"id = ?",
 			time.UserID,
 			time.SkillId,
 		))
 	} else if time.SkillName != nil {
 		result = (a.db.Model(skill).Where(
-			"user_id = ? and name = ?",
+			"name = ?",
 			time.UserID,
 			time.SkillName,
 		))

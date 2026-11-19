@@ -1,6 +1,9 @@
 package users
 
-import "time"
+import (
+	"os"
+	"time"
+)
 
 const (
 	HASH_COST = 10
@@ -14,4 +17,9 @@ const (
 	TG_BOT_LINK_TEMPLATE = "https://t.me/%s?start=%s"
 )
 
-var JWT_SECRET = []byte("secret") // TODO: грузить из .env
+var jwtSecret = []byte("")
+
+func SetJWTSecret() {
+	jwt_secret_raw := os.Getenv("JWT_SECRET")
+	jwtSecret = []byte(jwt_secret_raw)
+}

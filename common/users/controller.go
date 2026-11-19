@@ -58,7 +58,7 @@ func (u *UserController) generateTokenPair(id UserId, expiresAt time.Time) (jwt_
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS512, claims)
 
-	token_string, err := token.SignedString(JWT_SECRET)
+	token_string, err := token.SignedString(jwtSecret)
 
 	if err != nil {
 		return "", "", err

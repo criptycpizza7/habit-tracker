@@ -11,7 +11,7 @@ type Redis struct {
 	redis.Client
 }
 
-func New(cfg config.RedisConfig) Redis {
+func New(cfg *config.RedisConfig) Redis {
 	client := Redis{
 		Client: *redis.NewClient(&redis.Options{
 			Addr:     cfg.Addr(),

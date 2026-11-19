@@ -8,7 +8,7 @@ type JWTClaims struct {
 }
 
 func KeyFunc(*jwt.Token) (any, error) {
-	return JWT_SECRET, nil
+	return jwtSecret, nil
 }
 
 func GetUserId(token *jwt.Token) (UserId, error) {

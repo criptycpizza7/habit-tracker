@@ -123,7 +123,7 @@ func (a *UserAccessor) writeRefreshToken(tx *gorm.DB, id users.UserId, refresh_t
 		ExpiresAt: expires_at,
 		Revoked:   false,
 	}
-	result := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "user_id"}}, UpdateAll: true}).Create( // TODO: Сделать чтобы обновлялось только одно поле
+	result := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "user_id"}}, UpdateAll: true}).Create(
 		refreshTokenModel,
 	)
 	return result.Error
