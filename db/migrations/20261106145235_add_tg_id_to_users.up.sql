@@ -17,4 +17,4 @@ CREATE TABLE tg_link_codes (
 
 CREATE UNIQUE INDEX tg_link_code_code_available_unique
 ON tg_link_codes (code)
-WHERE deleted_at IS NOT NULL
+WHERE deleted_at IS NULL

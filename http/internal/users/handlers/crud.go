@@ -24,7 +24,6 @@ func (h *UserHandlers) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	helpers.WriteResponse(w, http.StatusOK, user)
-	w.WriteHeader(http.StatusOK)
 }
 
 func (h *UserHandlers) Patch(w http.ResponseWriter, r *http.Request) {

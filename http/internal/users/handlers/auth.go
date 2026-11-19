@@ -130,8 +130,8 @@ func (h *UserHandlers) Refresh(w http.ResponseWriter, r *http.Request) {
 
 	tokens, err := h.ctrl.Refresh(r.Context(), refresh_token, access_token)
 	if err != nil {
-		h.clearRefreshCookie(w)
 		if errors.Is(err, users.ErrRefreshTokenInvalid) {
+			h.clearRefreshCookie(w)
 			helpers.WriteError(w, http.StatusUnauthorized, "Invalid refresh token")
 			return
 		}

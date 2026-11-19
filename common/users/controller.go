@@ -48,7 +48,7 @@ func (u *UserController) makeHashRefreshToken(refresh_token string) string {
 	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 
-func (u *UserController) generateTokenPair(id UserId, expiresAt time.Time) (jwt_token string, refresh_token string, err error) {
+func (u *UserController) generateTokenPair(id UserId, refreshExpiresAt time.Time) (jwt_token string, refresh_token string, err error) {
 	claims := JWTClaims{
 		id,
 		jwt.RegisteredClaims{
@@ -66,7 +66,7 @@ func (u *UserController) generateTokenPair(id UserId, expiresAt time.Time) (jwt_
 
 	refresh_token_string := u.generateRefreshToken()
 	refresh_token_hash := u.makeHashRefreshToken(refresh_token_string)
-	err = u.userStore.RotateRefreshToken(id, refresh_token_hash, expiresAt)
+	err = u.userStore.RotateRefreshToken(id, refresh_token_hash, refreshExpiresAt)
 	return token_string, refresh_token_string, err
 }
 

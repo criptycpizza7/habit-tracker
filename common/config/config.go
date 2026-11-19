@@ -24,7 +24,7 @@ func path() (string, error) {
 	return path, nil
 }
 
-func loadRawConfig(config_path string) {
+func loadRawConfig() {
 	config_path, err := path()
 	if err != nil {
 		panic(err)
@@ -62,7 +62,7 @@ func loadServiceConfig(service_name string) ([]byte, error) {
 func MustLoadConfig(config IConfig) {
 
 	if globalconfig.GlobalConfigMap() == nil {
-		loadRawConfig(config.ServiceName())
+		loadRawConfig()
 	}
 
 	raw_config, err := loadServiceConfig(config.ServiceName())

@@ -7,7 +7,6 @@ import (
 
 	contexthelpers "github.com/criptycpizza7/habit-tracker/common/context"
 	skillsschema "github.com/criptycpizza7/habit-tracker/common/skills/schema"
-	"github.com/criptycpizza7/habit-tracker/common/users"
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 )
@@ -63,7 +62,7 @@ func parseAddTimeCommand(message string) (skillName string, time int, err error)
 }
 
 func (h *Handlers) HandleAddTime(ctx context.Context, b *bot.Bot, update *models.Update) {
-	user := ctx.Value("user").(*users.UserDto)
+	user := contexthelpers.UserFromContext(ctx)
 	text := update.Message.Text
 	skillName, time, err := parseAddTimeCommand(text)
 	if err != nil {

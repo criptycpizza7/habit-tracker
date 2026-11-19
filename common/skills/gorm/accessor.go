@@ -111,13 +111,11 @@ func (a *SkillAccessor) addTime(time *skillsschema.AddTimeDto) (*skillsschema.Ad
 	if time.SkillId != nil {
 		result = (a.db.Model(skill).Where(
 			"id = ?",
-			time.UserID,
 			time.SkillId,
 		))
 	} else if time.SkillName != nil {
 		result = (a.db.Model(skill).Where(
 			"name = ?",
-			time.UserID,
 			time.SkillName,
 		))
 	} else {
@@ -188,8 +186,8 @@ func (a *SkillAccessor) AddTimeBulk(time *skillsschema.AddTimeBulkDto) (*skillss
 }
 
 func (a *SkillAccessor) addTimeBulk(time *skillsschema.AddTimeBulkDto) (*skillsschema.AddTimeBulkReturnDto, error) {
-	skill := &[]skillmodels.Skill{}
-	result := a.db.Model(skill).Where(
+	skills := &[]skillmodels.Skill{}
+	result := a.db.Model(skills).Where(
 		"id in (?) and user_id = ?",
 		time.Skills,
 		time.UserId,
@@ -202,10 +200,10 @@ func (a *SkillAccessor) addTimeBulk(time *skillsschema.AddTimeBulkDto) (*skillss
 	skill_return := skillsschema.AddTimeBulkReturnDto{
 		Items: make([]*skillsschema.AddTimeBulkReturnItemDto, len(time.Skills)),
 	}
-	for i, skill_id := range time.Skills {
+	for i, skill := range *skills {
 		skill_return.Items[i] = &skillsschema.AddTimeBulkReturnItemDto{
-			SkillId:     skill_id,
-			CurrentTime: time.Time,
+			SkillId:     (*uuid.UUID)(skill.ID[:]),
+			CurrentTime: skill.CurrentTime,
 		}
 	}
 	return &skill_return, nil
