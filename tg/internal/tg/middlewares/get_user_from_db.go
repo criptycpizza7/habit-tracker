@@ -3,6 +3,7 @@ package middlewares
 import (
 	"context"
 	"log"
+	"strings"
 
 	"github.com/criptycpizza7/habit-tracker/common"
 	contexthelpers "github.com/criptycpizza7/habit-tracker/common/context"
@@ -11,6 +12,10 @@ import (
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 )
+
+func isStartCommand(update *models.Update) bool {
+	return update.Message != nil && strings.HasPrefix(update.Message.Text, "/start") && len(strings.Fields(update.Message.Text)) == 2
+}
 
 func GetUserFromDbFactory(ctrls common.Controllers) func(bot.HandlerFunc) bot.HandlerFunc {
 	return func(next bot.HandlerFunc) bot.HandlerFunc {
@@ -23,6 +28,11 @@ func GetUserFromDbFactory(ctrls common.Controllers) func(bot.HandlerFunc) bot.Ha
 
 			user, err := ctrls.UserController.GetUserByTelegramId(tg_user_id)
 			if err == db.ErrUserNotFound {
+				if isStartCommand(update) {
+					ctx = contexthelpers.WithTgID(ctx, tg_user_id)
+					next(ctx, b, update)
+					return
+				}
 				params := &bot.SendMessageParams{
 					ChatID: tg_user_id,
 					Text:   "Пользователь не найден, пожалуйста, зарегистрируйтесь через веб-приложение",

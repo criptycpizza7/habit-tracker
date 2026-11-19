@@ -4,6 +4,7 @@ http:
 
 tg:
   token: your_telegram_bot_token
+  bot_name: your_bot_name
 
 db:
   host: 127.0.0.1

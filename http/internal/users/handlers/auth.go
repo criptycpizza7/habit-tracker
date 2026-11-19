@@ -11,7 +11,6 @@ import (
 	"github.com/criptycpizza7/habit-tracker/common/db"
 	"github.com/criptycpizza7/habit-tracker/common/tg_binder"
 	"github.com/criptycpizza7/habit-tracker/common/users"
-	gormusers "github.com/criptycpizza7/habit-tracker/common/users/gorm"
 	userhelpers "github.com/criptycpizza7/habit-tracker/http/internal/users/helpers"
 	"github.com/criptycpizza7/habit-tracker/http/internal/web/helpers"
 	"github.com/golang-jwt/jwt/v5"
@@ -181,14 +180,8 @@ func (h *UserHandlers) Logout(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserHandlers) LinkTg(w http.ResponseWriter, r *http.Request) {
 	userID := contexthelpers.UserIdFromContext(r.Context())
-	data := contexthelpers.DataFromContext[userhelpers.LinkTgInput](r.Context())
 
-	userIDs := &users.UserIDsDto{
-		UserID: userID,
-		TGID:   data.TGID.TGID,
-	}
-
-	err := h.ctrl.LinkTg(userIDs)
+	link, err := h.ctrl.LinkTg(userID)
 	if err == tg_binder.ErrChatNotFound {
 		helpers.WriteError(w, http.StatusNotFound, err.Error())
 		return
@@ -199,27 +192,5 @@ func (h *UserHandlers) LinkTg(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	helpers.WriteResponse(w, http.StatusOK, nil)
-}
-
-func (h *UserHandlers) ConfirmTgLink(w http.ResponseWriter, r *http.Request) {
-	userID := contexthelpers.UserIdFromContext(r.Context())
-	data := contexthelpers.DataFromContext[userhelpers.TgConfirmationCodeInput](r.Context())
-
-	userCode := &users.UserCodeDto{
-		UserID: userID,
-		Code:   &data.Code.Code,
-	}
-
-	err := h.ctrl.ConfirmTG(userCode)
-	if err == gormusers.ErrConfirmationCodeNotFound {
-		helpers.WriteError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if err != nil {
-		helpers.WriteEmptyError(w, http.StatusInternalServerError)
-		return
-	}
-
-	helpers.WriteResponse(w, http.StatusOK, nil)
+	helpers.WriteResponse(w, http.StatusOK, link)
 }

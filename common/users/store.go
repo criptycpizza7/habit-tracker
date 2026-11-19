@@ -14,6 +14,6 @@ type IUserStore interface {
 	RevokeRefreshToken(id UserId) error
 
 	GetUserByTelegramId(telegram_id int64) (*UserDto, error)
-	SaveTgCode(userCode *UserIDsCodeDto) error
-	ConfirmTGCode(userCode *UserCodeDto) error
+	SaveTgCode(userCode *UserCodeDto) error
+	ConfirmTGCode(userCode *TGIDCodeDto) error
 }

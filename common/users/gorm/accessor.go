@@ -152,7 +152,7 @@ func (a *UserAccessor) VerifyRefreshToken(refresh_token_hash string) (*users.Use
 
 func (a *UserAccessor) GetUserByTelegramId(telegram_id int64) (*users.UserDto, error) {
 	user := &usermodels.User{}
-	result := a.db.First(user, "tg_id = ? and tg_confirmed = true", telegram_id)
+	result := a.db.First(user, "tg_id = ?", telegram_id)
 	if result.Error == gorm.ErrRecordNotFound {
 		return nil, db.ErrUserNotFound
 	}
@@ -162,19 +162,42 @@ func (a *UserAccessor) GetUserByTelegramId(telegram_id int64) (*users.UserDto, e
 	return fromGormToDto(user), nil
 }
 
-func (a *UserAccessor) SaveTgCode(userCode *users.UserIDsCodeDto) error {
-	result := a.db.Model(&usermodels.User{}).
-		Where("id = ?", userCode.UserID).
-		Update("tg_code", userCode.Code)
+func (a *UserAccessor) SaveTgCode(userCode *users.UserCodeDto) error {
+	code := &usermodels.TgLinkCode{
+		UserID:    uuid.UUID(*userCode.UserID),
+		Code:      *userCode.Code,
+		ExpiresAt: time.Now().Add(users.TG_CONFIRMATION_CODE_TTL),
+	}
+	result := a.db.Create(code)
 	return result.Error
 }
 
-func (a *UserAccessor) ConfirmTGCode(userCode *users.UserCodeDto) error {
-	result := a.db.Model(&usermodels.User{}).
-		Where("id = ? and tg_code = ?", userCode.UserID, userCode.Code).
-		Updates(map[string]interface{}{"tg_code": nil, "tg_confirmed": true})
-	if result.RowsAffected == 0 {
-		return ErrConfirmationCodeNotFound
-	}
-	return result.Error
+func (a *UserAccessor) ConfirmTGCode(userCode *users.TGIDCodeDto) error {
+	err := a.db.Transaction(func(tx *gorm.DB) error {
+		result := tx.Exec(`
+				UPDATE users AS u
+				SET tg_id = ?
+				FROM tg_link_codes AS t
+				WHERE t.user_id = u.id
+					AND t.code = ?
+					AND t.expires_at > NOW()
+					AND t.deleted_at IS NULL
+			`, userCode.TGID, userCode.Code)
+
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return ErrConfirmationCodeNotFound
+		}
+
+		return tx.Exec(`
+				UPDATE tg_link_codes
+				SET deleted_at = NOW()
+				WHERE code = ?
+				AND deleted_at IS NULL
+			`, userCode.Code).Error
+	})
+
+	return err
 }

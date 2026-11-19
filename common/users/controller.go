@@ -6,11 +6,12 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"math/big"
 	"time"
 
 	"github.com/criptycpizza7/habit-tracker/common/cache/token_blacklist"
-	"github.com/criptycpizza7/habit-tracker/common/tg_binder"
+	globalconfig "github.com/criptycpizza7/habit-tracker/common/config/global"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -176,23 +177,36 @@ func generateTgCode() (string, error) {
 
 }
 
-func (u *UserController) LinkTg(userIDs *UserIDsDto) error {
+func makeTgConfirmationLink(code string) string {
+	config := globalconfig.GlobalConfigMap()
+	bot_name, ok := (*config)["telegram"].(map[string]any)["bot_name"].(string)
+	if !ok {
+		return ""
+	}
+	return fmt.Sprintf(TG_BOT_LINK_TEMPLATE, bot_name, code)
+}
+
+func (u *UserController) LinkTg(userID *UserId) (*TGConfirmationLinkDto, error) {
 	code, err := generateTgCode()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	err = tg_binder.SendMessage(userIDs.TGID, code)
-	if err != nil {
-		return err
-	}
-	userCode := &UserIDsCodeDto{
-		UserID: userIDs.UserID,
+	userCode := &UserCodeDto{
+		UserID: userID,
 		Code:   &code,
 	}
 	err = u.userStore.SaveTgCode(userCode)
-	return err
+	if err != nil {
+		return nil, err
+	}
+
+	link := makeTgConfirmationLink(code)
+
+	return &TGConfirmationLinkDto{
+		Link: link,
+	}, nil
 }
 
-func (u *UserController) ConfirmTG(userCode *UserCodeDto) error {
+func (u *UserController) ConfirmTG(userCode *TGIDCodeDto) error {
 	return u.userStore.ConfirmTGCode(userCode)
 }

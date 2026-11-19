@@ -21,6 +21,6 @@ type Story struct {
 	gorm.Model
 	ID      uuid.UUID    `gorm:"primary_key;type:uuid;default:gen_random_uuid()"`
 	SkillId uuid.UUID    `gorm:"type:uuid;not null"`
-	UserId  users.UserId `gorm:"type:uuid;not null; index:"`
+	UserId  users.UserId `gorm:"type:uuid;not null"`
 	Time    int
 }

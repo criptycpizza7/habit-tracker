@@ -7,7 +7,7 @@ import (
 )
 
 func registerTextHandlers(b *TGBot, hndls *handlers.Handlers) {
-	b.tg_bot.RegisterHandler(bot.HandlerTypeMessageText, "/start", bot.MatchTypeCommandStartOnly, hndls.HandleStart)
+	b.tg_bot.RegisterHandler(bot.HandlerTypeMessageText, "/start", bot.MatchTypePrefix, hndls.HandleStart)
 	b.tg_bot.RegisterHandler(bot.HandlerTypeMessageText, "/help", bot.MatchTypeExact, hndls.HandleHelp)
 	b.tg_bot.RegisterHandler(bot.HandlerTypeMessageText, "/list_skills", bot.MatchTypePrefix, hndls.HandleListSkills)
 	b.tg_bot.RegisterHandler(bot.HandlerTypeMessageText, "/add_skill", bot.MatchTypePrefix, hndls.HandleAddSkill)

@@ -26,7 +26,7 @@ CREATE TABLE skills (
     max_time INTEGER NOT NULL CONSTRAINT max_time_positive CHECK (max_time > 0),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    deleted_at TIMESTAMP NULL,
+    deleted_at TIMESTAMP NULL
 );
 
 CREATE UNIQUE INDEX skills_name_user_id_unique

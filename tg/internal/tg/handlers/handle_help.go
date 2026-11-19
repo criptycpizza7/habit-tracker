@@ -8,5 +8,9 @@ import (
 )
 
 func (h *Handlers) HandleHelp(ctx context.Context, b *bot.Bot, update *models.Update) {
-	h.HandleStart(ctx, b, update)
+	params := &bot.SendMessageParams{
+		ChatID: update.Message.Chat.ID,
+		Text:   "Welcome to the bot!",
+	}
+	b.SendMessage(ctx, params)
 }
