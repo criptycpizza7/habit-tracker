@@ -1,4 +1,4 @@
-.PHONY: http migration upgrade downgrade tg
+.PHONY: http migration upgrade downgrade tg test_common test_http
 
 http:
 	go run http/cmd/main/main.go
@@ -14,3 +14,9 @@ upgrade:
 
 downgrade:
 	migrate -path db/migrations -database "postgres://db_user:db_password@localhost:5432/habit_tracker?sslmode=disable" down
+
+test_common:
+	go test ./common/...
+
+test_http:
+	go test ./http/...

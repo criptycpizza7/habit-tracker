@@ -14,6 +14,8 @@ const (
 	USERS_ROUTE   = "/users"
 	LOGIN_ROUTE   = USERS_ROUTE + "/login"
 	REFRESH_ROUTE = USERS_ROUTE + "/refresh"
+	LOGOUT_ROUTE  = USERS_ROUTE + "/logout"
+	LINK_TG_ROUTE = USERS_ROUTE + "/link-tg"
 )
 
 func (h *UserHandlers) RegisterHandlers(router *router.Router) {
@@ -44,9 +46,9 @@ func (h *UserHandlers) RegisterHandlers(router *router.Router) {
 				httpin.NewInput(userhelpers.GetUser{}),
 			).Delete(USERS_ROUTE, h.Delete)
 
-			router.Post(USERS_ROUTE+"/logout", h.Logout)
+			router.Post(LOGOUT_ROUTE, h.Logout)
 
-			router.Post(USERS_ROUTE+"/link-tg", h.LinkTg)
+			router.Post(LINK_TG_ROUTE, h.LinkTg)
 		},
 	)
 	router.Post(REFRESH_ROUTE, h.Refresh)

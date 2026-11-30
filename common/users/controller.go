@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/criptycpizza7/habit-tracker/common/cache/token_blacklist"
+	"github.com/criptycpizza7/habit-tracker/common/clock"
 	globalconfig "github.com/criptycpizza7/habit-tracker/common/config/global"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
@@ -19,6 +20,19 @@ import (
 
 type UserController struct {
 	userStore IUserStore
+}
+
+type IUserController interface {
+	Register(*CreateUserDto) (*UserDto, error)
+	Login(*LoginUserDto) (*TokenPairDto, error)
+	Refresh(context.Context, *RefreshTokenPairDto) (*TokenPairDto, error)
+	Logout(context.Context, UserId, *TokenDto) error
+	Get(UserId) (*UserDto, error)
+	Update(UserId, *UpdateUserDto) (*UserDto, error)
+	Delete(UserId) error
+	LinkTg(*UserId) (*TGConfirmationLinkDto, error)
+	ConfirmTG(*TGIDCodeDto) error
+	GetUserByTelegramId(int64) (*UserDto, error)
 }
 
 func NewController(userStore IUserStore) *UserController {
@@ -52,7 +66,7 @@ func (u *UserController) generateTokenPair(id UserId, refreshExpiresAt time.Time
 	claims := JWTClaims{
 		id,
 		jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(JWT_TOKEN_TTL)),
+			ExpiresAt: jwt.NewNumericDate(clock.Now().Add(JWT_TOKEN_TTL)),
 		},
 	}
 
@@ -90,7 +104,7 @@ func (u *UserController) Login(user *LoginUserDto) (*TokenPairDto, error) {
 		return nil, err
 	}
 
-	expires_at := time.Now().Add(REFRESH_TOKEN_TTL)
+	expires_at := clock.Now().Add(REFRESH_TOKEN_TTL)
 
 	token_string, refresh_token_string, err := u.generateTokenPair(login_user.ID, expires_at)
 
@@ -105,8 +119,8 @@ func (u *UserController) Login(user *LoginUserDto) (*TokenPairDto, error) {
 	}, nil
 }
 
-func (u *UserController) Refresh(ctx context.Context, old_refresh_token string, access_token *AccessTokenDto) (*TokenPairDto, error) {
-	old_refresh_token_hash := u.makeHashRefreshToken(old_refresh_token)
+func (u *UserController) Refresh(ctx context.Context, tokens *RefreshTokenPairDto) (*TokenPairDto, error) {
+	old_refresh_token_hash := u.makeHashRefreshToken(tokens.Refresh)
 	id, err := u.userStore.VerifyRefreshToken(old_refresh_token_hash)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, ErrRefreshTokenInvalid
@@ -115,9 +129,9 @@ func (u *UserController) Refresh(ctx context.Context, old_refresh_token string, 
 		return nil, err
 	}
 
-	expires_at := time.Now().Add(REFRESH_TOKEN_TTL)
+	expires_at := clock.Now().Add(REFRESH_TOKEN_TTL)
 
-	err = token_blacklist.Get().Revoke(ctx, access_token.Token, access_token.ExpiresAt)
+	err = token_blacklist.Get().Revoke(ctx, tokens.Access.Token, tokens.Access.ExpiresAt)
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +149,7 @@ func (u *UserController) Refresh(ctx context.Context, old_refresh_token string, 
 	}, nil
 }
 
-func (u *UserController) Logout(ctx context.Context, id UserId, access_token *AccessTokenDto) error {
+func (u *UserController) Logout(ctx context.Context, id UserId, access_token *TokenDto) error {
 	err := u.userStore.RevokeRefreshToken(id)
 	if err != nil {
 		return err

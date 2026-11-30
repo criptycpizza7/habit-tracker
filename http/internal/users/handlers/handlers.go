@@ -1,11 +1,13 @@
 package usershandlers
 
-import "github.com/criptycpizza7/habit-tracker/common/users"
+import (
+	"github.com/criptycpizza7/habit-tracker/common/users"
+)
 
 type UserHandlers struct {
-	ctrl *users.UserController
+	ctrl users.IUserController
 }
 
-func MakeHandler(ctrl *users.UserController) *UserHandlers {
+func MakeHandler(ctrl users.IUserController) *UserHandlers {
 	return &UserHandlers{ctrl}
 }

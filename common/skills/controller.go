@@ -5,6 +5,16 @@ import (
 	"github.com/criptycpizza7/habit-tracker/common/users"
 )
 
+type ISkillController interface {
+	ListSkills(users.UserId, *skillsschema.ListSkillsOptionsDto) (*skillsschema.SkillsDto, error)
+	AddSkill(*skillsschema.AddSkillDto) (*skillsschema.SkillDto, error)
+	DeleteSkill(*skillsschema.DeleteSkillDto) error
+	AddTime(*skillsschema.AddTimeDto) (*skillsschema.AddTimeReturnDto, error)
+	AddTimeBulk(*skillsschema.AddTimeBulkDto) (*skillsschema.AddTimeBulkReturnDto, error)
+	ListStory(users.UserId, *skillsschema.ListStoryInputDto) (*skillsschema.StoryDto, error)
+	DeleteStory(*skillsschema.DeleteStoryDto) (*skillsschema.AddTimeReturnDto, error)
+}
+
 type SkillController struct {
 	skillStore ISkillStore
 }
@@ -35,10 +45,10 @@ func (c *SkillController) AddTimeBulk(time *skillsschema.AddTimeBulkDto) (*skill
 
 func (c *SkillController) ListStory(user_id users.UserId, options *skillsschema.ListStoryInputDto) (*skillsschema.StoryDto, error) {
 	story_join, err := c.skillStore.ListStory(user_id, options)
-	story := &skillsschema.StoryDto{Story: make([]*skillsschema.StoryItemDto, 0)}
 	if err != nil {
 		return nil, err
 	}
+	story := &skillsschema.StoryDto{Story: make([]*skillsschema.StoryItemDto, 0)}
 	for _, item := range *story_join.Story {
 		story.Story = append(story.Story, &skillsschema.StoryItemDto{
 			Id:          item.ID,

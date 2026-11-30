@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/criptycpizza7/habit-tracker/common/clock"
 	"github.com/criptycpizza7/habit-tracker/common/db"
 	gormdb "github.com/criptycpizza7/habit-tracker/common/db/gorm_db"
 	"github.com/criptycpizza7/habit-tracker/common/users"
@@ -166,7 +167,7 @@ func (a *UserAccessor) SaveTgCode(userCode *users.UserCodeDto) error {
 	code := &usermodels.TgLinkCode{
 		UserID:    uuid.UUID(*userCode.UserID),
 		Code:      *userCode.Code,
-		ExpiresAt: time.Now().Add(users.TG_CONFIRMATION_CODE_TTL),
+		ExpiresAt: clock.Now().Add(users.TG_CONFIRMATION_CODE_TTL),
 	}
 	result := a.db.Create(code)
 	return result.Error

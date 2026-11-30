@@ -7,6 +7,7 @@ import (
 	"github.com/criptycpizza7/habit-tracker/common/cache/redis"
 	redisaccessor "github.com/criptycpizza7/habit-tracker/common/cache/redis/accessor"
 	"github.com/criptycpizza7/habit-tracker/common/cache/token_blacklist"
+	"github.com/criptycpizza7/habit-tracker/common/clock"
 	"github.com/criptycpizza7/habit-tracker/common/config"
 	gormdb "github.com/criptycpizza7/habit-tracker/common/db/gorm_db"
 	gormaccessors "github.com/criptycpizza7/habit-tracker/common/db/gorm_db/gorm_accessors"
@@ -16,8 +17,13 @@ import (
 	httpin_integration "github.com/ggicci/httpin/integration"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jonboulle/clockwork"
 	"gorm.io/gorm"
 )
+
+func buildTime() {
+	clock.SetupClock(clockwork.NewRealClock())
+}
 
 func buildSecrets() {
 	common.MustLoadDotEnv()
@@ -69,6 +75,7 @@ func (s *Server) buildMiddlewares() {
 }
 
 func (s *Server) BuildServer() {
+	buildTime()
 	buildSecrets()
 	s.buildHttpConfig()
 	s.buildDbConfig()

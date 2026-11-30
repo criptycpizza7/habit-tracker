@@ -23,3 +23,7 @@ func New(token_blacklist_impl TokenBlacklist) {
 func Get() TokenBlacklist {
 	return token_blacklist
 }
+
+func Unset() {
+	token_blacklist = nil
+}

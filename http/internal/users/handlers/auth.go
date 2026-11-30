@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/criptycpizza7/habit-tracker/common/clock"
 	contexthelpers "github.com/criptycpizza7/habit-tracker/common/context"
 	"github.com/criptycpizza7/habit-tracker/common/db"
-	"github.com/criptycpizza7/habit-tracker/common/tg_binder"
 	"github.com/criptycpizza7/habit-tracker/common/users"
 	userhelpers "github.com/criptycpizza7/habit-tracker/http/internal/users/helpers"
 	"github.com/criptycpizza7/habit-tracker/http/internal/web/helpers"
@@ -93,7 +93,7 @@ func (h UserHandlers) getRefreshToken(w http.ResponseWriter, r *http.Request) (s
 	return cookie.Value, true
 }
 
-func (h *UserHandlers) tryGetAccessToken(r *http.Request) *users.AccessTokenDto {
+func (h *UserHandlers) tryGetAccessToken(r *http.Request) *users.TokenDto {
 	authorization := r.Header.Get("Authorization")
 	if authorization == "" {
 		return nil
@@ -114,7 +114,7 @@ func (h *UserHandlers) tryGetAccessToken(r *http.Request) *users.AccessTokenDto 
 		return nil
 	}
 
-	return &users.AccessTokenDto{
+	return &users.TokenDto{
 		Token:     token_string,
 		ExpiresAt: expiration_date.Time,
 	}
@@ -128,7 +128,12 @@ func (h *UserHandlers) Refresh(w http.ResponseWriter, r *http.Request) {
 
 	access_token := h.tryGetAccessToken(r)
 
-	tokens, err := h.ctrl.Refresh(r.Context(), refresh_token, access_token)
+	oldTokens := &users.RefreshTokenPairDto{
+		Refresh: refresh_token,
+		Access:  *access_token,
+	}
+
+	tokens, err := h.ctrl.Refresh(r.Context(), oldTokens)
 	if err != nil {
 		if errors.Is(err, users.ErrRefreshTokenInvalid) {
 			h.clearRefreshCookie(w)
@@ -147,15 +152,15 @@ func (h *UserHandlers) Refresh(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteResponse(w, http.StatusOK, token)
 }
 
-func (h *UserHandlers) parseAccessToken(token *jwt.Token) *users.AccessTokenDto {
+func (h *UserHandlers) parseAccessToken(token *jwt.Token) *users.TokenDto {
 	var expires_at time.Time
 	expires_at_raw, err := token.Claims.GetExpirationTime()
 	if err != nil {
-		expires_at = time.Now().Add(users.JWT_TOKEN_TTL)
+		expires_at = clock.Now().Add(users.JWT_TOKEN_TTL)
 	} else {
 		expires_at = expires_at_raw.Time
 	}
-	return &users.AccessTokenDto{
+	return &users.TokenDto{
 		Token:     token.Raw,
 		ExpiresAt: expires_at,
 	}
@@ -182,10 +187,6 @@ func (h *UserHandlers) LinkTg(w http.ResponseWriter, r *http.Request) {
 	userID := contexthelpers.UserIdFromContext(r.Context())
 
 	link, err := h.ctrl.LinkTg(userID)
-	if err == tg_binder.ErrChatNotFound {
-		helpers.WriteError(w, http.StatusNotFound, err.Error())
-		return
-	}
 	if err != nil {
 		log.Println(err)
 		helpers.WriteEmptyError(w, http.StatusInternalServerError)
