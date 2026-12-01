@@ -2,7 +2,6 @@ package users
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
@@ -24,6 +23,8 @@ var testUsername = "John"
 var testPassword = "password123"
 var currentTime = time.Date(2026, time.April, 15, 15, 15, 0, 0, time.UTC)
 
+var testJWTSecret = "test-secret-key-for-testing"
+
 type ControllerTestSuite struct {
 	suite.Suite
 	store          *MockUserStore
@@ -36,8 +37,7 @@ func TestControllerTestSuite(t *testing.T) {
 }
 
 func (c *ControllerTestSuite) SetupSuite() {
-	os.Setenv("JWT_SECRET", "test-secret-key-for-testing")
-	SetJWTSecret()
+	SetJWTSecret(testJWTSecret)
 
 	clock.SetupClock(clockwork.NewFakeClockAt(currentTime))
 }

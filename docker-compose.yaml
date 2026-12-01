@@ -1,47 +1,101 @@
-name: habit-tracker
-
 services:
-  postgres:
-    image: postgres:17
+  db:
+    image: postgres:17-alpine
+    container_name: habit-tracker-db
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: db_user
-      POSTGRES_PASSWORD: db_password
-      POSTGRES_DB: habit_tracker
-    volumes:
-      - pgdata:/var/lib/postgresql/data
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      - "${DB_PORT}:5432"
+    volumes:
+      - habit_tracker_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d habit_tracker"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+    networks:
+      - habit-tracker
 
   redis:
-    image: redis:8
-    environment:
-      REDIS_PASSWORD: redis_password
+    image: redis:8-alpine
+    container_name: habit-tracker-redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD:-redispass}
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     volumes:
-      - redisdata:/docker/data
+      - habit_tracker_redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redispass}", "ping"]
       interval: 5s
-      timeout: 5s
-      retries: 5
+      timeout: 3s
+      retries: 10
+    networks:
+      - habit-tracker
 
-  # http:
-  #   build:
-  #     context: .
-  #   ports:
-  #     - "9090:9090"
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #   volumes:
-  #     - ./deploy/config.yaml:/app/local/config.yaml:ro
+  migrate:
+    image: migrate/migrate:v4.17.1
+    container_name: habit-tracker-migrate
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./db/migrations:/migrations
+    command: -path=/migrations -database "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:${DB_PORT}/${POSTGRES_DB}?sslmode=disable" up
+    networks:
+      - habit-tracker
+
+  http:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: http
+    container_name: habit-tracker-http
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "${HTTP_PORT}:8000"
+    volumes:
+      - ./.env:/app/.env:ro
+      - ./deploy/config.yaml:/app/local/config.yaml:ro
+    networks:
+      - habit-tracker
+
+  tg:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: tg
+    container_name: habit-tracker-tg
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ./deploy/config.yaml:/app/local/config.yaml:ro
+    networks:
+      - habit-tracker
+
+networks:
+  habit-tracker:
+    driver: bridge
 
 volumes:
-  pgdata:
-  redisdata:
+  habit_tracker_postgres_data:
+  habit_tracker_redis_data:

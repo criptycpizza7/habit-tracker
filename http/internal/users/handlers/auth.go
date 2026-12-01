@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/criptycpizza7/habit-tracker/common/clock"
+	globalconfig "github.com/criptycpizza7/habit-tracker/common/config/global"
 	contexthelpers "github.com/criptycpizza7/habit-tracker/common/context"
 	"github.com/criptycpizza7/habit-tracker/common/db"
 	"github.com/criptycpizza7/habit-tracker/common/users"
@@ -17,13 +18,21 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+func isDebug() bool {
+	debug, ok := (*globalconfig.GlobalConfigMap())["extras"].(map[string]any)["debug"].(bool)
+	if !ok {
+		debug = false
+	}
+	return debug
+}
+
 func (h *UserHandlers) setRefreshCookie(w http.ResponseWriter, value string, expires time.Time) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     "refresh_token",
 		Value:    value,
 		Path:     USERS_ROUTE + "/refresh",
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   !isDebug(),
 		SameSite: http.SameSiteNoneMode,
 		Expires:  expires,
 	})
@@ -35,7 +44,7 @@ func (h *UserHandlers) clearRefreshCookie(w http.ResponseWriter) {
 		Value:    "",
 		Path:     USERS_ROUTE + "/refresh",
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   !isDebug(),
 		SameSite: http.SameSiteNoneMode,
 		MaxAge:   -1,
 	})

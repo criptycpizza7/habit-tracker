@@ -1,7 +1,6 @@
 package users
 
 import (
-	"os"
 	"time"
 )
 
@@ -19,7 +18,6 @@ const (
 
 var jwtSecret = []byte("")
 
-func SetJWTSecret() {
-	jwt_secret_raw := os.Getenv("JWT_SECRET")
-	jwtSecret = []byte(jwt_secret_raw)
+func SetJWTSecret(secret string) {
+	jwtSecret = []byte(secret)
 }

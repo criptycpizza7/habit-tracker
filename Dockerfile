@@ -1,4 +1,4 @@
-FROM golang:1.26.1 AS builder
+FROM golang:1.26 AS builder
 
 WORKDIR /src
 
@@ -7,12 +7,16 @@ COPY common/go.mod ./common/go.mod
 COPY common/go.sum ./common/go.sum
 COPY http/go.mod ./http/go.mod
 COPY http/go.sum ./http/go.sum
+COPY tg/go.mod ./tg/go.mod
+COPY tg/go.sum ./tg/go.sum
 
 RUN go mod download
 
+ARG SERVICE=http
+
 COPY . .
 
-RUN CGO_ENABLED=0 go build -o /out/server ./http/cmd/main
+RUN CGO_ENABLED=0 go build -o /out/server ./${SERVICE}/cmd/main
 
 FROM alpine:3.20 AS runtime
 
@@ -22,6 +26,6 @@ WORKDIR /app
 
 COPY --from=builder /out/server /usr/local/bin/server
 
-EXPOSE 9090
+EXPOSE 8000
 
 CMD ["server"]

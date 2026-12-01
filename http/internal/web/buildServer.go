@@ -9,6 +9,7 @@ import (
 	"github.com/criptycpizza7/habit-tracker/common/cache/token_blacklist"
 	"github.com/criptycpizza7/habit-tracker/common/clock"
 	"github.com/criptycpizza7/habit-tracker/common/config"
+	globalconfig "github.com/criptycpizza7/habit-tracker/common/config/global"
 	gormdb "github.com/criptycpizza7/habit-tracker/common/db/gorm_db"
 	gormaccessors "github.com/criptycpizza7/habit-tracker/common/db/gorm_db/gorm_accessors"
 	"github.com/criptycpizza7/habit-tracker/common/users"
@@ -23,11 +24,6 @@ import (
 
 func buildTime() {
 	clock.SetupClock(clockwork.NewRealClock())
-}
-
-func buildSecrets() {
-	common.MustLoadDotEnv()
-	users.SetJWTSecret()
 }
 
 func (s *Server) buildHttpConfig() {
@@ -76,8 +72,10 @@ func (s *Server) buildMiddlewares() {
 
 func (s *Server) BuildServer() {
 	buildTime()
-	buildSecrets()
 	s.buildHttpConfig()
+	config := globalconfig.GlobalConfigMap()
+	jwtSecret := (*config)["secrets"].(map[string]any)["jwt_secret"].(string)
+	users.SetJWTSecret(jwtSecret)
 	s.buildDbConfig()
 	s.buildTokenBlacklist()
 	s.buildHandlers()

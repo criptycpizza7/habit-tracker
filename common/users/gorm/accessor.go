@@ -95,7 +95,7 @@ func (a *UserAccessor) Update(id users.UserId, user *users.UpdateUserDto) (*user
 
 func (a *UserAccessor) Delete(id users.UserId) error {
 	result := a.db.Delete(&usermodels.User{}, "id = ?", id)
-	if result.Error == gorm.ErrRecordNotFound {
+	if result.RowsAffected == 0 {
 		return db.ErrUserNotFound
 	}
 	if result.Error != nil {

@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -145,8 +144,7 @@ func TestHandlersTestSuite(t *testing.T) {
 }
 
 func (h *HandlersTestSuite) SetupSuite() {
-	os.Setenv("JWT_SECRET", testJWTSecret)
-	users.SetJWTSecret()
+	users.SetJWTSecret(testJWTSecret)
 	blackList := &MockTokenBlacklist{}
 	blackList.On("IsRevoked", mock.Anything, mock.Anything, mock.Anything).Return(false, nil)
 	blackList.On("Revoke", mock.Anything, mock.Anything).Return(nil)

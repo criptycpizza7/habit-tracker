@@ -21,6 +21,9 @@ func New(token_blacklist_impl TokenBlacklist) {
 }
 
 func Get() TokenBlacklist {
+	if token_blacklist == nil {
+		panic("TokenBlacklist is not initialized")
+	}
 	return token_blacklist
 }
 

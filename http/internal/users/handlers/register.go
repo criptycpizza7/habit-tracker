@@ -9,9 +9,8 @@ import (
 )
 
 const (
-	USER_ROUTE    = "/users/{id}"
-	ME_ROUTE      = "/users/me"
 	USERS_ROUTE   = "/users"
+	ME_ROUTE      = USERS_ROUTE + "/me"
 	LOGIN_ROUTE   = USERS_ROUTE + "/login"
 	REFRESH_ROUTE = USERS_ROUTE + "/refresh"
 	LOGOUT_ROUTE  = USERS_ROUTE + "/logout"

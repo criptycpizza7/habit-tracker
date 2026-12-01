@@ -202,7 +202,7 @@ func (a *SkillAccessor) addTimeBulk(time *skillsschema.AddTimeBulkDto) (*skillss
 	}
 	for i, skill := range *skills {
 		skill_return.Items[i] = &skillsschema.AddTimeBulkReturnItemDto{
-			SkillId:     (*uuid.UUID)(skill.ID[:]),
+			SkillId:     &skill.ID,
 			CurrentTime: skill.CurrentTime,
 		}
 	}
